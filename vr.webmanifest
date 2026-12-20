@@ -1,0 +1,12 @@
+{
+  "id": "./?xr=vr",
+  "name": "World of Hydrogen 2.0 VR",
+  "short_name": "Hydrogen VR",
+  "start_url": "./?xr=vr",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#edf6fa",
+  "theme_color": "#edf6fa",
+  "icons": [{"src":"./assets/icon-vr.svg","sizes":"any","type":"image/svg+xml"}]
+}

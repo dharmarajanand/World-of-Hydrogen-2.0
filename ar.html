@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>World of Hydrogen 2.0 · Augmented reality</title>
+  <link rel="stylesheet" href="./ar-glass.css">
+  <style>
+    @font-face{font-family:Manrope;src:url('./assets/Manrope.ttf')}
+    *{box-sizing:border-box}
+    body{margin:0;color:#24485a;background:radial-gradient(ellipse at 24% 28%,#b4dfdf,transparent 48%),linear-gradient(140deg,#edf7fa,#bdd8e5);font-family:Manrope,sans-serif}
+    main{min-height:100vh;min-height:100svh;display:grid;place-items:center;text-align:center;padding:16px}
+    main .ar-tour-glass{width:min(360px,100%);margin:auto}
+    h1{font-size:1.65rem;margin:0}
+    p{max-width:30ch;margin:1rem auto 2rem}
+    [hidden]{display:none!important}
+    button{font:inherit;cursor:pointer}
+    a{color:#126885}
+    .launch{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;border-radius:1rem;padding:1rem;background:linear-gradient(140deg,#ffffffcf,#c5e3efb8);border:1px solid #ffffffdc;text-decoration:none;font-weight:700;margin:0 auto}
+  </style>
+<link rel="stylesheet" href="./nova.css"></head>
+<body><main><section class="ar-tour-glass" aria-labelledby="ar-title">
+  <img class="ar-tour-icon" src="./assets/icon-ar.svg" alt="">
+  <h1 id="ar-title">Explore the Hydrogen City in Augmented Reality</h1>
+  <p>Place the city on a flat surface and watch its trains, planes and boats in motion.</p>
+  <p id="progress" role="status">Loading the AR model…</p>
+  <button type="button" class="launch" id="retry" hidden>Retry download</button>
+  <a class="launch" id="launch" rel="ar" hidden><img src="./assets/icon-ar.svg" width="28" height="28" alt="">Start AR</a>
+  <script>
+    const progress=document.getElementById('progress'),launch=document.getElementById('launch'),retry=document.getElementById('retry');
+    const digest='933f9ff728cd4da9a866711a0c28860d30139c48978d491c63799da0bc845f92';
+    async function prepare(){
+      retry.hidden=true;
+      progress.textContent='Loading the AR model…';
+      try{
+        const response=await fetch('./assets/hydrogen-city.usdz?v='+digest.slice(0,12),{cache:'no-cache'});
+        if(!response.ok)throw Error();
+        const bytes=await response.arrayBuffer();
+        const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+        if(Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')!==digest)throw Error();
+        
+        launch.href=response.url;
+        launch.hidden=false;
+        progress.hidden=true;
+      }catch{
+        progress.textContent='The city could not finish loading. Try the download again.';
+        retry.hidden=false;
+      }
+    }
+    retry.onclick=prepare;
+    prepare();
+  </script>
+
+</section></main></body>
+</html>
+

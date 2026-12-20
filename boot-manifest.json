@@ -1,0 +1,20 @@
+{
+  "files": [
+    {
+      "path": "vendor/three.module.js",
+      "bytes": 1369252
+    },
+    {
+      "path": "vendor/OrbitControls.js",
+      "bytes": 33657
+    },
+    {
+      "path": "renewables.js?v=nova198",
+      "bytes": 559176
+    }
+  ],
+  "audio": {
+    "path": "assets/hydrogen-background.mp3",
+    "bytes": 223770
+  }
+}

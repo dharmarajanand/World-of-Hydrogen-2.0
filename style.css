@@ -1,0 +1,445 @@
+:root{font-family:Manrope,sans-serif;color:#253b35;background:#eeeae1;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #0d8d78;outline-offset:5px}#app{height:100svh;min-height:620px;position:relative;overflow:hidden}#scene{position:absolute;inset:0}canvas{display:block;touch-action:none}header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:28px 38px;z-index:3}.brand{text-decoration:none;color:inherit;font-size:12px;letter-spacing:2px;font-weight:700;display:flex;align-items:center;gap:13px}.logo{background:#294a3d;color:#fff;border-radius:11px;padding:7px 8px;font-size:22px;letter-spacing:-2px;font-weight:500}.edition{font-size:9px;letter-spacing:1.8px;color:#7b8275;display:flex;align-items:center;gap:16px}.edition i{width:22px;border-top:1px solid #a7afa1}header button,#back{border:1px solid #b8c0b3;background:#f7f5eee0;border-radius:40px;padding:11px 18px;font-size:11px;color:#344a40}.intro{position:absolute;top:150px;left:48px;width:275px;z-index:2;pointer-events:none}.intro>*{pointer-events:auto}.eyebrow{font-size:9px;letter-spacing:2px;color:#738778;font-weight:700}h1{font-family:Manrope,sans-serif;font-size:54px;line-height:1.08;letter-spacing:-3px;font-weight:500;margin:20px 0}p{font-size:12px;line-height:1.85;color:#7c857b;margin:0}.intro>p{max-width:235px}.sections{margin-top:30px;display:flex;flex-direction:column;gap:2px}.zone{border:0;border-bottom:1px solid #d6d9ca;background:transparent;display:flex;align-items:center;padding:12px 0;text-align:left;gap:13px;color:#4c5a4f;font-size:12px;width:235px;transition:padding .2s,color .2s}.zone:hover,.zone.active{padding-left:9px;color:#0b8976}.zone small{font-size:9px;color:#9ca694;font-variant-numeric:tabular-nums}.zone .dot{height:6px;width:6px;background:var(--c);border-radius:50%}.zone .arrow{margin-left:auto;color:#8e9d8c}.study-note{font-size:10px;color:#899281;margin-top:25px;display:flex;align-items:center;gap:7px}.study-note span{width:5px;height:5px;background:#70996b;border-radius:50%}footer{position:absolute;bottom:26px;left:38px;right:38px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.hint{font-size:8px;letter-spacing:1.2px;color:#6f8077;display:flex;align-items:center;gap:13px}.hint b{font-weight:400;color:#a1aaa0}.mouse{font-size:21px}.controls{display:flex;gap:5px;pointer-events:auto}.controls button{width:38px;height:38px;border:1px solid #c9cdbf;background:#f8f7f0db;border-radius:50%;color:#435d4d;font-size:21px}.controls button.active{background:#294a3d;color:white}#labels{position:absolute;inset:0;pointer-events:none}.pin{position:absolute;background:#fffdf4eF;box-shadow:0 5px 18px #3b4b3320;border:1px solid #fff;border-radius:20px;font-size:9px;letter-spacing:.2px;padding:8px 11px;color:#3c5445;pointer-events:auto;white-space:nowrap;transform:translate(-50%,-100%);display:flex;align-items:center;gap:7px}.pin:before{content:'';width:5px;height:5px;background:var(--c);border-radius:50%}.pin:hover{background:#284c3f;color:white}.pin span{color:#a1ab96}#detail{position:absolute;right:35px;top:115px;width:290px;padding:27px;background:#faf8f0ed;border:1px solid white;border-radius:16px;box-shadow:0 20px 60px #3d4a3920}#detail h2{font:500 29px/1.15 Manrope,sans-serif;letter-spacing:-1px;margin:14px 0}#detail p{margin-bottom:20px}#close{position:absolute;right:13px;top:8px;border:0;background:none;font-size:25px;color:#81917e}#back{padding:9px 13px;background:transparent;font-size:10px}#loading{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);font-size:12px;color:#68816b}.error{position:absolute;top:45%;left:40%;max-width:350px;background:white;padding:30px;border-radius:15px}@media(max-width:800px){header{padding:20px}.edition{display:none}.intro{top:95px;left:22px;width:200px}h1{font-size:37px;letter-spacing:-2px;margin:13px 0}.intro>p{font-size:10px;width:180px}.sections{margin-top:15px}.zone{width:175px;font-size:10px;padding:9px 0}.study-note{font-size:8px}.hint{font-size:7px;max-width:220px;line-height:1.8;gap:5px;flex-wrap:wrap}footer{left:20px;right:20px;bottom:20px}.pin{font-size:8px;padding:7px}#detail{top:auto;bottom:85px;right:20px;width:255px;padding:22px}#detail h2{font-size:24px}}
+/* Section 01 — cool white architectural model, blue glass, cyan and lime. */
+:root{background:#eaf2f5;color:#254658}header .logo{background:#267a9f}.intro{width:250px;top:135px;left:36px;background:linear-gradient(90deg,#eaf2f5f2,#eaf2f5be 75%,#eaf2f500);padding:22px 10px 26px 0;border-radius:15px}h1{font-size:45px;letter-spacing:-2.5px}.intro>p{color:#7b929e;font-size:11px;width:215px}.eyebrow{color:#6c9bad;font-size:8px;letter-spacing:1.6px}.zone{border-color:#cfdee5;color:#567784;width:215px}.zone:hover,.zone.active{color:#079bc8}.zone small{color:#8aa5af}.study-note{color:#7f9da7;font-size:9px}.study-note span{background:#5ed4ac}.edition{color:#7e9ca9}.pin{background:#f7fdfff2;color:#3d788f;border-color:#ffffff;box-shadow:0 5px 20px #487f9820}.pin:hover{background:#1c92b6}.hint{color:#6e93a4}header button,#back,.controls button{background:#f9feffdb;border-color:#c2dce8;color:#38778e}#detail{background:#f9fdfff2;border-color:white}#detail p{color:#7894a0}.controls button.active{background:#278fb1}#loading{color:#5084a0}@media(max-width:800px){.intro{left:18px;top:90px;width:190px;padding-top:10px}h1{font-size:33px}.intro>p{width:160px;font-size:10px}.zone{width:166px}.eyebrow{font-size:7px}.study-note{max-width:160px;font-size:8px}}
+.direction-marker{position:absolute;transform:translate(-50%,-50%);font-size:10px;font-weight:700;letter-spacing:1.8px;color:#437b96;padding:8px 11px;border:1px solid #bfd7e3;background:#f7fcffcf;border-radius:5px;white-space:nowrap;pointer-events:none}.building-target{font-size:8px;letter-spacing:1px;color:#008eb7;border-color:#60d3ee;background:#edfcfff0;padding:7px 10px}
+#key-indicator{position:absolute;bottom:78px;right:38px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none}#key-indicator>span{font-size:7px;letter-spacing:1.6px;color:#658998}.arrow-pad{display:grid;grid-template-columns:repeat(3,31px);grid-template-rows:repeat(2,30px);gap:4px}.arrow-pad button{background:#f7fcffe8;border:1px solid #bed9e6;border-radius:7px;color:#5a8ba1;font-size:18px;line-height:1;padding:0;touch-action:none;transition:background .08s,color .08s,box-shadow .08s,transform .08s}.arrow-pad button[data-navigation-key="ArrowUp"]{grid-column:2;grid-row:1}.arrow-pad button[data-navigation-key="ArrowLeft"]{grid-column:1;grid-row:2}.arrow-pad button[data-navigation-key="ArrowDown"]{grid-column:2;grid-row:2}.arrow-pad button[data-navigation-key="ArrowRight"]{grid-column:3;grid-row:2}.arrow-pad button.pressed{background:#26aacc;border-color:#1398bc;color:#fff;box-shadow:0 0 14px #1bbbe35c;transform:translateY(1px)}@media(max-width:800px){#key-indicator{right:20px;bottom:73px}}
+/* Keep every district reachable as the city grows. */
+.sections{max-height:calc(100svh - 445px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8d3df transparent;padding-right:5px}@media(max-width:800px){.sections{max-height:calc(100svh - 360px)}}
+
+h1{font-weight:800}.h2-mark{display:block;font-size:80px;line-height:1;letter-spacing:-4px;color:#167c9f}.h2-mark sub{font-size:.55em;vertical-align:baseline;position:relative;bottom:-.14em}.hydrogen-topic{display:block;font-size:26px;line-height:1.25;letter-spacing:-1px;font-weight:800;margin-top:10px}.brand .logo{font-weight:800;letter-spacing:-1px}@media(max-width:800px){.h2-mark{font-size:58px}.hydrogen-topic{font-size:20px}}
+
+.sections{padding:6px 10px 8px 6px;gap:4px}.zone{width:100%;padding:12px 10px;gap:10px;line-height:1.4}.zone small{flex:0 0 22px;text-align:center;font-size:10px}.zone .dot{flex:0 0 6px}.zone .arrow{padding-left:4px;flex-shrink:0}.zone:hover,.zone.active{padding-left:14px}@media(max-width:800px){.sections{padding:5px 7px 7px 4px}.zone{padding:10px 8px;gap:7px}.zone small{flex-basis:20px}.zone:hover,.zone.active{padding-left:11px}}
+/* Chamfered glass menu with a contained, scrollable district list. */
+.intro{left:24px;top:108px;bottom:80px;width:280px;padding:24px;display:flex;flex-direction:column;gap:0;pointer-events:auto;background:linear-gradient(145deg,rgba(250,254,255,.86),rgba(222,239,247,.64));border:1px solid rgba(255,255,255,.92);border-radius:0;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%);box-shadow:inset 0 0 0 1px rgba(170,210,227,.25),inset 0 1px 20px rgba(255,255,255,.36);overflow:hidden}
+.intro>h1{margin:16px 0 18px;flex-shrink:0}.intro>.eyebrow,.intro>p,.intro>.study-note{flex-shrink:0}.intro>p{width:100%;max-width:none}.intro .sections{flex:1 1 auto;min-height:0;max-height:none;margin-top:20px;padding:4px 5px 8px 0;gap:4px;overflow-x:hidden}.intro .zone{width:100%;padding:11px 9px;gap:9px;border-radius:5px}.intro .zone:hover,.intro .zone.active{padding-left:12px;background:rgba(255,255,255,.48)}.intro .study-note{margin-top:16px;line-height:1.5}.intro .study-note span{flex-shrink:0}
+@media(max-width:800px){.intro{left:14px;top:88px;bottom:78px;width:224px;padding:18px}.intro>h1{margin:12px 0 14px}.intro .sections{margin-top:14px;padding-right:4px}.intro .zone{padding:10px 7px;gap:7px}.intro .study-note{margin-top:12px}.intro .eyebrow{line-height:1.5}}
+@media(max-height:720px){.intro{top:96px;bottom:72px;padding-top:18px;padding-bottom:18px}.intro .h2-mark{font-size:58px}.intro .hydrogen-topic{font-size:22px}.intro>h1{margin:12px 0}.intro .sections{margin-top:14px}.intro .study-note{margin-top:10px}}
+/* Clearer glass, fine grain and softly beveled corners. */
+.intro{clip-path:none;border-radius:18px;background:linear-gradient(140deg,rgba(252,255,255,.66),rgba(226,243,250,.38));border:1px solid rgba(255,255,255,.82);backdrop-filter:blur(6px) saturate(115%);-webkit-backdrop-filter:blur(6px) saturate(115%);box-shadow:0 12px 34px rgba(46,90,112,.09),inset 1px 1px 1px rgba(255,255,255,.95),inset -1px -1px 1px rgba(131,184,207,.25)}
+.intro::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.065;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");background-size:180px 180px}
+.intro>*{position:relative;z-index:1}
+/* Dot, number, label: muted until selected or closest to the zoom focus. */
+.intro .zone .dot,.pin::before{background:#a5b5bf;transition:background .18s,box-shadow .18s}.intro .zone.active .dot,.pin.active::before{background:var(--c,#21a8c7);box-shadow:0 0 7px rgba(33,168,199,.28)}.intro .zone small{text-align:left;flex-basis:20px}.intro .zone{gap:9px}.pin.active{border-color:#91cfdf;background:rgba(240,252,255,.97);color:#197f9e}.pin.active::before{width:6px;height:6px}
+/* Device-local night mode keeps the glass interface legible against the evening city. */
+body.night-mode{color:#dceef7}.night-mode .intro{background:linear-gradient(140deg,rgba(24,49,70,.78),rgba(14,38,59,.64));border-color:rgba(167,213,234,.35);box-shadow:0 12px 34px #020b1829,inset 1px 1px 1px #b6e4fb3b}.night-mode .h2-mark{color:#75daf1}.night-mode .hydrogen-topic{color:#e1f5ff}.night-mode .intro>p,.night-mode .intro .zone,.night-mode .study-note{color:#aac8d8}.night-mode .intro .eyebrow,.night-mode .edition{color:#88aabd}.night-mode .intro .zone{border-color:#54728366}.night-mode .intro .zone:hover,.night-mode .intro .zone.active{background:#a7def213;color:#d7f6ff}.night-mode .pin,.night-mode .direction-marker,.night-mode #detail{background:#18394de8;color:#c5e7f5;border-color:#7eafc34d}.night-mode .pin.active{background:#24546bed;color:#e3fbff;border-color:#66bad0}.night-mode header button,.night-mode .controls button,.night-mode .arrow-pad button,.night-mode #back{background:#1c3a4de6;color:#c4e5f2;border-color:#668ea46e}.night-mode #detail p,.night-mode .hint{color:#a5c2d3}
+
+.controls button{display:grid;place-items:center}.controls #day-night svg{width:21px;height:21px}
+/* One glass panel; compact navigation guidance and mode controls live at the right. */
+.intro{top:24px}.controls #reset svg{width:21px;height:21px}footer{justify-content:flex-end}#key-indicator{display:flex;flex-direction:row;align-items:flex-end;gap:17px;right:38px;bottom:86px}.input-guide{display:flex;flex-direction:column;align-items:center;gap:9px;width:88px;user-select:none}.input-guide>span{font-size:7px;line-height:1.5;letter-spacing:.8px;color:#6e93a4;text-align:center;white-space:nowrap}.input-icon{height:64px;display:grid;place-items:center}.mouse-guide svg{width:30px;height:46px;color:#789eaf;transition:color .12s,filter .12s}.mouse-button,.mouse-wheel{fill:transparent;transition:fill .12s}.drag-motion,.wheel-motion{opacity:.4;transition:opacity .12s}.mouse-guide.active svg{color:#129fbe;filter:drop-shadow(0 0 5px #3ac7e65c)}.mouse-guide.active .mouse-button,.mouse-guide.active .mouse-wheel{fill:#43c6df77}.mouse-guide.active .drag-motion,.mouse-guide.active .wheel-motion{opacity:1}.night-mode .input-guide>span{color:#99bbcd}.night-mode .mouse-guide svg{color:#92b6c9}.night-mode .mouse-guide.active svg{color:#72dff3}@media(max-width:800px){.intro{top:18px}#key-indicator{right:20px;bottom:82px;gap:8px}.input-guide{width:76px}.input-guide>span{font-size:6px;letter-spacing:.5px}.mouse-guide svg{width:26px;height:42px}}@media(max-height:720px){.intro{top:18px}}
+/* Right-hand hierarchy: city, lighting, mouse gestures, then arrow movement. */
+#key-indicator{right:30px;bottom:26px;flex-direction:column;align-items:center;gap:18px;width:190px}.input-guide.mode-guide{display:flex;flex-direction:column;align-items:center;gap:8px}.mouse-guide-row{display:flex;align-items:flex-end;gap:14px}.input-guide.mode-guide>span{font-size:8px;letter-spacing:1px}.mouse-guide-row .input-icon{height:50px}@media(max-width:800px){#key-indicator{right:16px;bottom:20px;width:150px;gap:13px}.mouse-guide-row{gap:8px}.mouse-guide-row .input-guide{width:68px}.input-guide.mode-guide>span{font-size:7px}}
+/* View and navigation tools sit below all twelve topics inside the glass panel. */
+.intro{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8d3df transparent}.intro .sections{flex:0 0 auto;overflow:visible;max-height:none;padding-right:0}.intro #key-indicator{position:relative;inset:auto;right:auto;bottom:auto;width:100%;flex:0 0 auto;margin-top:22px;padding:20px 0 4px;gap:16px;border-top:1px solid #a5c8d64d}.intro #key-indicator .mouse-guide-row{gap:12px}.night-mode .intro{scrollbar-color:#52778b transparent}.night-mode .intro #key-indicator{border-color:#7fa7bd40}@media(max-width:800px){.intro #key-indicator{margin-top:18px;padding-top:16px;gap:13px}}
+/* Keep the complete menu and its tools visible without scrolling. */
+.intro{overflow:hidden;padding:18px 20px}.intro>.eyebrow{font-size:7px;line-height:1.35}.intro>h1{margin:10px 0 12px}.intro .h2-mark{font-size:56px}.intro .hydrogen-topic{font-size:23px;margin-top:6px}.intro>p{font-size:10px;line-height:1.6}.intro .sections{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;gap:0;margin-top:14px;padding:0}.intro .zone{flex:1 1 0;min-height:0;padding:5px 7px;font-size:11px;line-height:1.2;gap:8px}.intro .zone:hover,.intro .zone.active{padding-left:10px}.intro .zone small{font-size:9px;flex-basis:18px}.intro #key-indicator{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:end;justify-items:center;gap:12px 8px;width:100%;margin-top:12px;padding:12px 0 0}.intro #key-indicator .mode-guide{width:auto;gap:5px}.intro #key-indicator .mode-guide>span{font-size:7px}.intro #key-indicator .controls button{width:30px;height:30px}.intro #key-indicator .controls svg{width:18px;height:18px}.intro #key-indicator .mouse-guide-row{grid-column:1;grid-row:2;gap:6px}.intro #key-indicator .mouse-guide{width:48px;gap:5px}.intro #key-indicator .input-icon{height:40px}.intro #key-indicator .mouse-guide svg{width:23px;height:35px}.intro #key-indicator .input-guide>span{font-size:5.8px;letter-spacing:.3px;line-height:1.3}.intro #key-indicator>.input-guide:not(.mode-guide){grid-column:2;grid-row:2;width:100px;gap:5px}.intro #key-indicator .arrow-pad{grid-template-columns:repeat(3,26px);grid-template-rows:repeat(2,25px);gap:3px}.intro #key-indicator .arrow-pad button{font-size:16px}.intro #key-indicator .mouse-guide-row .input-guide>span{max-width:48px;white-space:normal}
+@media(min-height:1050px){.intro{padding:24px}.intro .h2-mark{font-size:72px}.intro .hydrogen-topic{font-size:26px}.intro>p{font-size:11px}.intro .zone{flex:0 0 auto;padding:10px 7px;font-size:12px}.intro .sections{flex:0 0 auto}.intro #key-indicator{margin-top:auto;padding-top:20px;gap:18px}.intro #key-indicator .controls button{width:36px;height:36px}}
+@media(max-height:760px){.intro{top:12px;bottom:16px;padding:14px 18px}.intro>.eyebrow{font-size:6px}.intro .h2-mark{font-size:40px}.intro .hydrogen-topic{font-size:18px;margin-top:4px}.intro>h1{margin:6px 0 8px}.intro>p{font-size:9px;line-height:1.4}.intro .sections{margin-top:9px}.intro .zone{font-size:10px;padding:3px 5px}.intro .zone small{font-size:8px}.intro #key-indicator{margin-top:8px;padding-top:8px;gap:8px}.intro #key-indicator .controls button{width:27px;height:27px}}
+/* Unified glass-square controls and readable typography, with a 12px minimum. */
+.intro>.eyebrow,.intro>p,.intro .zone,.intro .zone small,.intro #key-indicator .input-guide>span,.intro #key-indicator .mode-guide>span,.pin,.direction-marker,.eyebrow,#detail p,#back{font-size:12px}.intro>.eyebrow{letter-spacing:.65px;line-height:1.35}.intro>p{line-height:1.5}.intro .sections{margin-top:10px;flex:1 1 auto}.intro .zone{padding:5px 7px;line-height:1.25}.intro .zone small{flex-basis:20px}.intro #key-indicator{margin-top:10px;padding-top:12px;gap:12px 8px}.intro #key-indicator .input-guide>span{line-height:1.25;letter-spacing:0;white-space:normal;text-align:center}.intro #key-indicator .mode-guide{gap:7px}.intro #key-indicator .controls button,.intro #key-indicator .mouse-control-frame{width:40px;height:40px;border-radius:9px;border:1px solid rgba(151,192,211,.65);background:linear-gradient(145deg,rgba(255,255,255,.64),rgba(222,243,252,.34));box-shadow:inset 0 1px rgba(255,255,255,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}.intro #key-indicator .controls svg{width:22px;height:22px}.intro #key-indicator #mouse-indicator{grid-column:1;grid-row:2;width:110px;gap:8px;align-self:end}.intro #key-indicator #mouse-indicator svg{width:25px;height:35px}.intro #key-indicator>.input-guide:not(.mode-guide):not(#mouse-indicator){grid-column:2;grid-row:2;width:110px;gap:8px}.intro #key-indicator .arrow-pad{grid-template-columns:repeat(3,28px);grid-template-rows:repeat(2,27px);gap:3px}.intro #key-indicator .arrow-pad button{border-radius:7px;background:linear-gradient(145deg,rgba(255,255,255,.64),rgba(222,243,252,.34));box-shadow:inset 0 1px rgba(255,255,255,.7)}.intro #key-indicator .arrow-pad button.pressed{background:#26aacc;color:#fff}.mouse-guide.drag-active .mouse-button,.mouse-guide.scroll-active .mouse-wheel{fill:#34bfdc99}.mouse-guide.drag-active svg,.mouse-guide.scroll-active svg{color:#0b99b8;filter:drop-shadow(0 0 4px #3ac7e640)}.mouse-guide.drag-active .drag-motion{opacity:1}.night-mode .intro #key-indicator .controls button,.night-mode .intro #key-indicator .mouse-control-frame,.night-mode .intro #key-indicator .arrow-pad button{background:linear-gradient(145deg,rgba(48,84,105,.74),rgba(23,57,78,.6));border-color:#739fb16b;box-shadow:inset 0 1px #acd6e82b}.night-mode .mouse-guide.drag-active svg,.night-mode .mouse-guide.scroll-active svg{color:#75dbf1}
+@media(min-height:1050px){.intro .zone{font-size:14px;padding:11px 8px}.intro .zone small{font-size:12px}.intro>p{font-size:13px}.intro .sections{flex:1 1 auto}.intro #key-indicator{margin-top:10px}}
+@media(max-height:760px){.intro>p{display:none}.intro>.eyebrow,.intro .zone,.intro .zone small,.intro #key-indicator .input-guide>span{font-size:12px}.intro .zone{padding:3px 5px;line-height:1.2}.intro .sections{margin-top:6px}.intro #key-indicator{margin-top:8px;padding-top:8px;gap:8px}.intro #key-indicator .controls button,.intro #key-indicator .mouse-control-frame{width:32px;height:32px}.intro #key-indicator #mouse-indicator svg{width:23px;height:29px}.intro #key-indicator .arrow-pad{grid-template-columns:repeat(3,25px);grid-template-rows:repeat(2,24px);gap:3px}.intro #key-indicator #mouse-indicator,.intro #key-indicator>.input-guide:not(.mode-guide):not(#mouse-indicator){gap:6px}}
+/* Stable compositor layers keep moving map text from being rerasterized between subpixels. */
+.pin,.direction-marker{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;isolation:isolate;-webkit-font-smoothing:antialiased}.pin{background:#f4fbff}.pin::before,.pin.active::before{width:6px;height:6px;flex:0 0 6px}.direction-marker{background:#f1faff}.night-mode .pin{background:#18394d}.night-mode .pin.active{background:#24546b}.night-mode .direction-marker{background:#18394d}
+
+.pin.active{background:#effbff}.night-mode .pin.active{background:#24546b}
+/* Bare icon controls, with labels and accessible focus feedback. */
+.intro #key-indicator{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:0}
+.intro #key-indicator>.mode-guide{grid-column:span 2;grid-row:1;width:100%}
+.intro #key-indicator #mouse-indicator{grid-column:1 / 4;grid-row:2;width:100%}
+.intro #key-indicator>.input-guide:not(.mode-guide):not(#mouse-indicator){grid-column:4 / 7;grid-row:2;width:100%}
+.intro #key-indicator .controls button,.intro #key-indicator .mouse-control-frame,.intro #key-indicator .arrow-pad button,.night-mode .intro #key-indicator .controls button,.night-mode .intro #key-indicator .mouse-control-frame,.night-mode .intro #key-indicator .arrow-pad button{background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.intro #key-indicator .controls button:hover,.intro #key-indicator .arrow-pad button:hover,.intro #key-indicator .arrow-pad button.pressed{background:none;color:#0b99b8;box-shadow:none;filter:drop-shadow(0 0 4px #3ac7e680)}
+.night-mode .intro #key-indicator .controls button:hover,.night-mode .intro #key-indicator .arrow-pad button.pressed{color:#75dbf1}
+.intro #key-indicator .controls svg{width:24px;height:24px}
+/* Content-sized glass menu, vertically centred on the left. */
+.intro{top:50%;bottom:auto;height:auto;max-height:calc(100svh - 32px);transform:translateY(-50%);padding:18px 20px}
+.intro .sections{flex:0 1 auto;margin-top:10px;min-height:0}
+.intro .zone{flex:0 0 auto;padding:5px 7px;font-size:12px;line-height:1.25}
+.intro #key-indicator{margin-top:6px;padding-top:8px;row-gap:10px}
+@media(max-height:760px){.intro{top:50%;bottom:auto;padding:12px 20px}.intro .zone{padding:3px 7px;line-height:1.2}.intro #key-indicator{margin-top:5px;padding-top:6px;row-gap:6px}}
+/* Airier topic rhythm and a single separator above the tools. */
+.intro .zone{padding:clamp(3px,calc((100svh - 670px)/28),10px) 7px;min-height:27px}
+.intro .zone:last-child{border-bottom:0}
+.intro #key-indicator{border-top:1px solid #a5c8d64d;margin-top:5px;padding-top:10px}
+.intro #key-indicator .arrow-pad button{display:grid;place-items:center;transform:none}
+.intro #key-indicator .arrow-pad svg{width:23px;height:23px;pointer-events:none}
+.intro{opacity:0;translate:-18px 0;transition:opacity .65s ease,translate .65s ease}
+.intro.panel-visible{opacity:1;translate:0 0}
+@media(prefers-reduced-motion:reduce){.intro{transition:none;translate:0 0}}
+/* Explicit daylight and nighttime choices. */
+.lighting-choices{display:flex;gap:0;align-items:center;justify-content:center}
+.intro #key-indicator .lighting-choices button{width:32px}
+.intro #key-indicator .lighting-choices svg,.night-mode .intro #key-indicator .lighting-choices svg{display:block;width:22px;height:22px}
+.intro #key-indicator .lighting-choices button{opacity:.5}
+.intro #key-indicator .lighting-choices button[aria-pressed="true"]{opacity:1;color:#099dc2;filter:drop-shadow(0 0 4px #3ac7e650)}
+.night-mode .intro #key-indicator .lighting-choices button[aria-pressed="true"]{color:#85e4ff}
+/* The single toggle icon previews the mode selected by the next click. */
+
+
+
+
+/* A selected map tag expands into one building-anchored glass card. */
+#detail{position:absolute;left:0;top:0;right:auto;bottom:auto;width:280px;max-width:calc(100vw - 32px);padding:22px;z-index:5;border-radius:18px;background:linear-gradient(140deg,rgba(252,255,255,.66),rgba(226,243,250,.38));border:1px solid rgba(255,255,255,.82);backdrop-filter:blur(6px) saturate(115%);-webkit-backdrop-filter:blur(6px) saturate(115%);box-shadow:0 12px 34px rgba(46,90,112,.09),inset 1px 1px 1px rgba(255,255,255,.95),inset -1px -1px 1px rgba(131,184,207,.25);will-change:transform;backface-visibility:hidden}
+#detail .detail-surface::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.065;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");background-size:180px 180px}
+#detail h2{font-size:21px;line-height:1.2;letter-spacing:-.5px;margin:12px 0}
+#detail p{margin:0;font-size:12px;line-height:1.65}
+#detail #back{display:none}
+#detail #detail-kicker{padding-right:14px;font-size:12px;letter-spacing:.65px}
+#detail #close{right:9px;top:6px;width:28px;height:28px;font-size:22px;color:#537e91}
+.night-mode #detail{background:linear-gradient(140deg,rgba(24,49,70,.78),rgba(14,38,59,.64));border-color:rgba(167,213,234,.35);box-shadow:0 12px 34px #020b1829,inset 1px 1px 1px #b6e4fb3b}
+.night-mode #detail #close{color:#b9dcea}
+
+/* Startup: iridescent orb, real loading milestones, then the fully prepared city. */
+#loading{position:absolute;inset:0;left:0;top:0;bottom:0;transform:none;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 30% 30%,#e9e8ff88,transparent 55%),radial-gradient(ellipse at 70% 65%,#d9f8ed99,transparent 50%),#f6f9ff;color:#284859;transition:none;overflow:hidden}
+#loading[hidden]{display:none}.loader-center{width:min(400px,calc(100vw - 48px));text-align:center}.loader-orbit{width:260px;height:260px;position:relative;margin:0 auto 26px;border:1px solid #c0d6e344;border-radius:50%}.loader-orbit::before{content:'';position:absolute;inset:14px;border:1px dashed #a7c8dc55;border-radius:50%}.loader-orbit>span{position:absolute;inset:-9px;border-top:2px solid #81d9d077;border-right:1px solid transparent;border-radius:50%;animation:loader-orbit 8s linear infinite}
+.loader-orb{position:absolute;inset:23px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 30% 23%,#fff9,transparent 32%),radial-gradient(circle at 38% 38%,#3665a9 0%,transparent 47%),radial-gradient(circle at 60% 72%,#6ad4ad 0%,transparent 44%),radial-gradient(circle at 75% 37%,#b8a5d9 0%,transparent 65%),#dfe5ed;box-shadow:inset 0 0 16px 10px #fff8,inset -13px -8px 20px #b4b5c88c,0 17px 40px #54799c22;animation:loader-float 5s ease-in-out infinite}.loader-orb::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 34% 25%,#fff9 0%,transparent 33%);box-shadow:inset 0 0 10px 4px #fff7}.loader-orb i,.loader-orb b{position:absolute;width:75%;height:75%;border-radius:45%;filter:blur(20px);opacity:.65;animation:loader-swirl 13s linear infinite}.loader-orb i{left:0;top:0;background:#2d64a1}.loader-orb b{right:-10%;bottom:-7%;background:#6bd5a4;animation-direction:reverse;animation-duration:17s}.loader-eyebrow{font-size:12px;font-weight:700;letter-spacing:1.7px;color:#6a95aa}#loading h2{font:600 30px/1.2 Manrope,sans-serif;letter-spacing:-.9px;margin:12px 0}#loading p{font-size:13px;color:#6a8798;line-height:1.5;margin:0 0 22px;min-height:20px}.loader-meter-row{display:flex;align-items:center;gap:15px}#loading-progress{height:4px;flex:1;background:#dce7ef;border-radius:10px;overflow:hidden}#loading-bar{height:100%;width:100%;background:linear-gradient(90deg,#458fb4,#75d7be);transform:scaleX(0);transform-origin:left;transition:transform .2s ease-out}#loading-number{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;width:36px;text-align:right;color:#527c94}#loading-retry{margin-top:20px;padding:9px 17px;border-radius:8px;border:1px solid #bad5e2;background:#fff;color:#38778e}
+.world-loading #labels{opacity:0;pointer-events:none}.world-loading .intro{opacity:0;pointer-events:none}.world-loading .intro *{pointer-events:none}.world-loading #detail{display:none!important}.world-ready #labels{transition:none}.world-ready .intro{transition:none}
+@keyframes loader-orbit{to{transform:rotate(360deg)}}@keyframes loader-swirl{to{transform:rotate(360deg)}}@keyframes loader-float{50%{transform:translateY(-5px) rotate(6deg)}}@media(prefers-reduced-motion:reduce){.loader-orb,.loader-orb i,.loader-orb b,.loader-orbit>span{animation:none}#loading-bar{transition:none}}
+/* Visible, gently flowing gradients inside the loader orb. */
+.loader-orb i{width:86%;height:78%;left:-8%;top:-4%;opacity:.76;animation:orb-flow-blue 4s ease-in-out infinite}
+.loader-orb b{width:84%;height:80%;right:-13%;bottom:-10%;opacity:.79;animation:orb-flow-green 5s ease-in-out infinite}
+@keyframes orb-flow-blue{0%,100%{transform:translate(-8px,3px) rotate(-18deg) scale(.95)}50%{transform:translate(24px,18px) rotate(32deg) scale(1.13)}}
+@keyframes orb-flow-green{0%,100%{transform:translate(5px,8px) rotate(15deg) scale(1.05)}50%{transform:translate(-24px,-20px) rotate(-30deg) scale(.94)}}
+#scene{z-index:0}
+@media(prefers-reduced-motion:reduce){.loader-orb i,.loader-orb b{animation:none}}
+
+/* A compact iridescent orb accompanies H2 in the glass menu. */
+.panel-title-row{display:flex;align-items:center;gap:16px}.panel-orb{position:relative;display:block;flex:0 0 90px;width:90px;height:90px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff,transparent 38%),radial-gradient(circle at 36% 40%,#4274b1,transparent 64%),radial-gradient(circle at 65% 70%,#6ad4ad,transparent 58%),#dfe5ed;box-shadow:inset 0 0 6px 3px #ffffff9c,0 3px 10px #456f9220}.panel-orb i,.panel-orb b{position:absolute;inset:5%;border-radius:50%;filter:blur(6px);opacity:.7;animation:panel-orb-flow 5s ease-in-out infinite}.panel-orb i{background:radial-gradient(circle at 30% 35%,#3363a3,transparent 65%)}.panel-orb b{background:radial-gradient(circle at 70% 70%,#65d4aa,transparent 65%);animation-delay:-2.5s}.panel-orb::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 5px 2px #fff8;background:radial-gradient(circle at 28% 20%,#ffffff85,transparent 40%)}
+@keyframes panel-orb-flow{0%,100%{transform:translate(-4px,2px) rotate(-15deg)}50%{transform:translate(4px,-3px) rotate(25deg)}}
+@media(max-height:760px){.panel-orb{flex-basis:68px;width:68px;height:68px}}@media(prefers-reduced-motion:reduce){.panel-orb i,.panel-orb b{animation:none}}
+
+.intro .hydrogen-tagline{display:block;font-size:13px;line-height:1.4;color:#326b83;margin-bottom:5px;font-weight:700}.night-mode .intro .hydrogen-tagline{color:#b7e4f0}
+
+/* Stable orb compositing: one soft gradient texture moves inside a fixed sphere. */
+.loader-orb,.panel-orb,.pin-orb{isolation:isolate;contain:paint;transform:translateZ(0);backface-visibility:hidden;animation:none}.loader-orb i,.loader-orb b,.panel-orb i,.panel-orb b{display:none;animation:none;filter:none}
+.loader-orb::before,.panel-orb::before,.pin-orb::before{content:'';position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(ellipse at 32% 34%,#335d9fed 0%,#477bad80 25%,transparent 51%),radial-gradient(ellipse at 66% 69%,#70d8a6ed 0%,#69d2b680 27%,transparent 54%),radial-gradient(ellipse at 72% 27%,#c4afdcbb,transparent 53%);animation:orb-gradient-drift 3s ease-in-out infinite;will-change:transform;backface-visibility:hidden;transform:translate3d(-7%,-6%,0) rotate(-24deg)}
+.loader-orbit>span{will-change:transform;backface-visibility:hidden}.loader-orb::after,.panel-orb::after{pointer-events:none}
+@keyframes orb-gradient-drift{0%,100%{transform:translate3d(-7%,-6%,0) rotate(-24deg)}50%{transform:translate3d(7%,6%,0) rotate(24deg)}}
+.pin{width:62px;height:34px;gap:7px;padding:6px 9px;justify-content:center;overflow:visible;transition:background .15s,color .15s;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:2}.pin::before{display:none}.pin .pin-orb{position:relative;display:block;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:#dfe9ee;box-shadow:inset 0 0 3px #fff9;overflow:hidden}.pin .pin-orb::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 3px 1px #ffffff9c}.pin .pin-number{color:inherit;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.pin .pin-name{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#f4fbff;color:#3d788f;box-shadow:0 5px 18px #487f9820;border:1px solid #fff;white-space:nowrap;font-size:12px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}.pin:hover,.pin:focus-visible{z-index:6;color:#1683a6;background:#fff}.pin:hover .pin-name,.pin:focus-visible .pin-name{opacity:1;visibility:visible}.night-mode .pin .pin-name{background:#18394d;color:#d6f1fc;border-color:#719caf66}.night-mode .pin:hover,.night-mode .pin:focus-visible{background:#24546b;color:#e3fbff}
+@media(prefers-reduced-motion:reduce){.loader-orb::before,.panel-orb::before,.pin-orb::before{animation:none}}
+
+.loader-eyebrow{line-height:18px}
+
+/* One inline badge expands rightward; the menu remains above every world label. */
+#labels{z-index:3}.intro{z-index:10;pointer-events:auto}#detail{z-index:5}#loading{z-index:20}
+.pin{width:auto;min-width:62px;justify-content:flex-start}.pin .pin-name{position:static;left:auto;bottom:auto;transform:none;display:block;max-width:0;margin-left:-7px;padding:0;border:0;border-radius:0;background:none;color:inherit;box-shadow:none;overflow:hidden;opacity:0;visibility:hidden;line-height:20px;transition:max-width .24s ease,margin-left .24s ease,opacity .16s ease;pointer-events:none}
+.pin:hover .pin-name,.pin:focus-visible .pin-name{max-width:250px;margin-left:0;opacity:1;visibility:visible}.night-mode .pin .pin-name{background:none;color:inherit;border:0}
+
+/* Keep the orb silhouette antialiased and its animation on one compositor layer. */
+.loader-center{height:426px}.loader-orb,.panel-orb,.pin-orb{-webkit-mask-image:radial-gradient(circle closest-side,#000 calc(100% - .65px),transparent 100%);mask-image:radial-gradient(circle closest-side,#000 calc(100% - .65px),transparent 100%)}.loader-orb::before,.panel-orb::before,.pin-orb::before{inset:-40%;border-radius:0;transform-origin:50% 50%;perspective:1000px}.loader-orb::after,.panel-orb::after,.pin-orb::after{backface-visibility:hidden;transform:translateZ(0)}
+
+/* Continuous compositor-only loader motion: no reversal or reset at the loop boundary. */
+#loading{isolation:isolate;contain:layout paint style}
+#loading .loader-orb{will-change:transform;transform:translate3d(0,0,0)}
+#loading .loader-orb::before{animation:loader-continuous-drift 3.2s linear infinite;transform:translate3d(0,0,0) rotate(0deg);will-change:transform}
+@keyframes loader-continuous-drift{from{transform:translate3d(0,0,0) rotate(0deg)}to{transform:translate3d(0,0,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loading .loader-orb::before{animation:none}}
+
+/* The loading orb has an independent wall-clock loop; progress updates never drive it. */
+#loading .loader-orb::before{content:none;animation:none}
+#loading .loader-orb-flow{position:absolute;inset:-40%;display:block;pointer-events:none;background:radial-gradient(ellipse at 30% 34%,#335d9ff5 0%,#477badb0 25%,transparent 51%),radial-gradient(ellipse at 68% 69%,#70d8a6f5 0%,#69d2b6b0 27%,transparent 54%),radial-gradient(ellipse at 72% 25%,#ad91d9dd,transparent 53%);transform-origin:50% 50%;transform:translate3d(0,0,0);animation:loader-fluid-loop 3.2s linear infinite;animation-play-state:running;will-change:transform;backface-visibility:hidden;contain:paint}
+@keyframes loader-fluid-loop{from{transform:translate3d(0,0,0) rotate(0deg)}to{transform:translate3d(0,0,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loading .loader-orb-flow{animation:none}}
+
+/* Active checkpoints glow like a small illuminated bulb. */
+.intro .zone .dot{position:relative;overflow:visible}
+.intro .zone.active .dot{background:radial-gradient(circle at 36% 30%,#fff 0 22%,#e9ffff 36%,#7ceaf5 60%,#1da3c0 100%);box-shadow:0 0 2px 1px #fff,0 0 7px 3px #66deefb3,0 0 17px 6px #2cbad059;animation:checkpoint-bulb-glow 2.8s ease-in-out infinite}
+.intro .zone.active .dot::after{content:'';position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,#aff7ff55,transparent 70%);pointer-events:none}
+.night-mode .intro .zone.active .dot{box-shadow:0 0 3px 1px #fff,0 0 10px 4px #66deefce,0 0 22px 8px #2cbad070}
+@keyframes checkpoint-bulb-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.2)}}
+@media(prefers-reduced-motion:reduce){.intro .zone.active .dot{animation:none}}
+
+/* A continuously rotating gradient orb beside each detail panel's number. */
+#detail #detail-kicker{display:flex;align-items:center;gap:9px;min-height:22px}
+.detail-orb{position:relative;display:inline-block;flex:0 0 22px;width:22px;height:22px;overflow:hidden;border-radius:50%;isolation:isolate;background:#cddce8;box-shadow:inset 0 0 3px #fff9,0 2px 8px #407c9626;-webkit-mask-image:radial-gradient(circle closest-side,#000 calc(100% - .5px),transparent 100%);mask-image:radial-gradient(circle closest-side,#000 calc(100% - .5px),transparent 100%)}
+.detail-orb::before{content:'';position:absolute;inset:-45%;background:radial-gradient(ellipse at 28% 30%,#32639fed 0%,#477bad88 28%,transparent 52%),radial-gradient(ellipse at 67% 70%,#70d8a6 0%,#69d2b6b3 29%,transparent 53%),radial-gradient(ellipse at 74% 25%,#c4afdcbb,transparent 60%),#c8dfeb;animation:detail-orb-gradient-loop 4s linear infinite;will-change:transform;backface-visibility:hidden;transform-origin:center}
+.detail-orb::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 32% 22%,#fff9,transparent 43%);box-shadow:inset 0 0 3px 1px #ffffff80;pointer-events:none}
+@keyframes detail-orb-gradient-loop{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.detail-orb::before{animation:none}}
+
+/* Animate the visual card independently of its moving screen-space anchor. */
+#app #detail{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#detail .detail-surface{position:relative;width:100%;padding:22px;border-radius:18px;border:1px solid rgba(255,255,255,.82);background:linear-gradient(140deg,rgba(252,255,255,.66),rgba(226,243,250,.38));backdrop-filter:blur(6px) saturate(115%);-webkit-backdrop-filter:blur(6px) saturate(115%);box-shadow:0 12px 34px rgba(46,90,112,.09),inset 1px 1px 1px rgba(255,255,255,.95),inset -1px -1px 1px rgba(131,184,207,.25);transform-origin:50% 100%;backface-visibility:hidden}
+.night-mode #detail .detail-surface{background:linear-gradient(140deg,rgba(24,49,70,.78),rgba(14,38,59,.64));border-color:rgba(167,213,234,.35);box-shadow:0 12px 34px #020b1829,inset 1px 1px 1px #b6e4fb3b}
+/* Quiet blue light matched to the H2 text, with a small, restrained halo. */
+.intro .zone.active .dot{background:radial-gradient(circle at 35% 30%,#67b9cf 0%,#2185a7 48%,#17698d 100%);box-shadow:0 0 3px 1px #208aac66,0 0 7px 2px #208aac2e;animation:none}
+.intro .zone.active .dot::after{inset:-5px;background:radial-gradient(circle,#2185a733,transparent 70%)}
+.night-mode .intro .zone.active .dot{box-shadow:0 0 4px 1px #208aac80,0 0 9px 3px #208aac40}
+
+/* The numbered orb is the collapsed state of the same expanding detail card. */
+#detail .detail-surface{margin-left:auto;margin-right:auto;overflow:hidden}
+#detail[data-mode="badge"] .detail-surface{width:64px;height:34px;padding:5px 7px;border-radius:18px}
+#detail[data-mode="badge"] #detail-kicker{padding-right:0}
+#detail .detail-number{flex:0 0 auto;font-variant-numeric:tabular-nums}
+#detail .detail-topic{flex:0 0 auto;white-space:nowrap;margin-left:-5px}
+#detail[data-mode="badge"] h2,#detail[data-mode="badge"] p,#detail[data-mode="badge"] .detail-topic,#detail[data-mode="badge"] #close{opacity:0;pointer-events:none}
+/* Brighter cyan center, with a restrained soft halo rather than a white bloom. */
+.intro .zone.active .dot{background:radial-gradient(circle at 35% 30%,#9af4fb 0%,#38d5ed 44%,#12a7cb 100%);box-shadow:0 0 3px 1px #29cae48c,0 0 8px 2px #29cae43d}
+.intro .zone.active .dot::after{background:radial-gradient(circle,#37d7ec40,transparent 70%)}
+.night-mode .intro .zone.active .dot{box-shadow:0 0 4px 1px #29cae49e,0 0 9px 3px #29cae445}
+
+/* Location markers always retain their animated gradient orb; only menu dots glow. */
+.intro .zone small{color:inherit;transition:color .18s}
+.pin .pin-number,#detail .detail-number{color:inherit}
+
+/* One location badge is the expanding card: no duplicate orb, number, or background. */
+#detail .pin.detail-surface{display:block;min-width:0;height:auto;gap:normal;letter-spacing:normal;transition:none;color:inherit;left:0;top:0;transform:none;overflow:hidden;cursor:default}
+#detail[data-mode="badge"] .pin.detail-surface,#detail[data-mode="badge"] .detail-surface{width:62px;height:34px;padding:7px 9px}
+#detail #detail-kicker{min-height:18px;line-height:18px;gap:7px}
+#detail .pin-orb,#detail .pin-orb.detail-orb{flex:0 0 18px;width:18px;height:18px;background:#dfe9ee;box-shadow:inset 0 0 3px #fff9;overflow:hidden;contain:paint;border-radius:50%}
+#detail .pin-orb.detail-orb::before{inset:-40%;border-radius:0;background:radial-gradient(ellipse at 32% 34%,#335d9fed 0%,#477bad80 25%,transparent 51%),radial-gradient(ellipse at 66% 69%,#70d8a6ed 0%,#69d2b680 27%,transparent 54%),radial-gradient(ellipse at 72% 27%,#c4afdcbb,transparent 53%);animation:orb-gradient-drift 3s ease-in-out infinite;transform-origin:50% 50%;perspective:1000px}
+#detail .pin-orb.detail-orb::after{background:none;box-shadow:inset 0 0 3px 1px #ffffff9c}
+#detail .pin-number{flex:0 0 auto;font-size:12px;font-weight:600;line-height:18px;letter-spacing:.2px;color:inherit}
+@media(prefers-reduced-motion:reduce){#detail .pin-orb.detail-orb::before{animation:none}}
+
+#detail .pin.detail-surface{white-space:normal;text-align:left}
+
+/* Match the closed card exactly to the original map badge. */
+#detail[data-mode="badge"] .pin.detail-surface{background:#f4fbff;border-color:#fff;border-radius:20px;box-shadow:0 5px 20px #487f9820;backdrop-filter:none;-webkit-backdrop-filter:none;color:#1683a6}
+#detail .pin.detail-surface,#detail .pin.detail-surface h2,#detail .pin.detail-surface p,#detail .pin.detail-surface #detail-kicker,#detail .pin.detail-surface #close{color:#1683a6}
+.night-mode #detail .pin.detail-surface,.night-mode #detail .pin.detail-surface h2,.night-mode #detail .pin.detail-surface p,.night-mode #detail .pin.detail-surface #detail-kicker,.night-mode #detail .pin.detail-surface #close{color:#62d5f3}
+.night-mode #detail[data-mode="badge"] .pin.detail-surface{background:#18394d;border-color:#7eafc34d;box-shadow:0 5px 20px #020b1820}
+
+.pin{color:#1683a6}.pin .pin-number{line-height:18px}#detail[data-mode='badge'] .pin.active.detail-surface{background:#effbff;border-color:#91cfdf}
+
+.pin.active{color:#1683a6}
+
+/* The horizontal bar names the checkpoint; vertical space reveals its paragraph. */
+#detail .detail-topic{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;margin-left:0;line-height:18px}
+#detail .detail-surface h2{display:none}
+#detail .detail-surface p{padding-top:4px}
+
+/* Highlighted checkpoint heading, calm introductory-copy color, normal-weight type. */
+:root{--checkpoint-highlight:#079bc8;--checkpoint-copy:#7b929e}
+.night-mode{--checkpoint-highlight:#d7f6ff;--checkpoint-copy:#aac8d8}
+#app #detail .pin.detail-surface #detail-kicker,#app #detail .pin.detail-surface .detail-topic,#app #detail .pin.detail-surface .detail-number{color:var(--checkpoint-highlight);font-weight:400}
+#app #detail .pin.detail-surface p{color:var(--checkpoint-copy);font-size:24px;line-height:1.5;font-weight:400}
+#app #detail .pin.detail-surface b,#app #detail .pin.detail-surface strong{font-weight:400}
+.pin .pin-number{font-weight:400}
+
+/* Grow the checkpoint title, keep the paragraph at its original reading size. */
+#app #detail .pin.detail-surface .detail-topic{font-size:26px;line-height:1.15;white-space:normal;flex:1 1 0;min-width:0;overflow-wrap:normal}
+#app #detail .pin.detail-surface #detail-kicker{align-items:flex-start}
+#app #detail .pin.detail-surface p{font-size:12px;line-height:1.65;font-weight:400}
+
+/* Expanded badge grows its original orb and number together. */
+#app #detail .pin.detail-surface .pin-orb{width:36px;height:36px;flex-basis:36px}
+#app #detail .pin.detail-surface .pin-number{font-size:24px;line-height:36px;font-weight:400}
+
+/* Consistent final checkpoint type sizes. */
+#app #detail .pin.detail-surface .detail-topic{font-size:20px;font-weight:400}
+#app #detail .pin.detail-surface .pin-number{font-size:20px;line-height:30px;font-weight:400}
+#app #detail .pin.detail-surface .pin-orb{width:30px;height:30px;flex-basis:30px}
+#app #detail .pin.detail-surface p{font-size:15px;line-height:1.4;font-weight:400}
+
+/* One continuous glass material from location capsule to expanded panel. */
+#app .pin,#app .pin:hover,#app .pin:focus-visible,#app .pin.active,#app #detail .pin.detail-surface{
+background:linear-gradient(140deg,rgba(252,255,255,.66),rgba(226,243,250,.38));
+border:1px solid rgba(255,255,255,.82);border-radius:18px;
+backdrop-filter:blur(6px) saturate(115%);-webkit-backdrop-filter:blur(6px) saturate(115%);
+box-shadow:0 12px 34px rgba(46,90,112,.09),inset 1px 1px 1px rgba(255,255,255,.95),inset -1px -1px 1px rgba(131,184,207,.25);transition:none}
+.night-mode #app .pin,.night-mode #app .pin:hover,.night-mode #app .pin:focus-visible,.night-mode #app .pin.active,.night-mode #app #detail .pin.detail-surface{background:linear-gradient(140deg,rgba(24,49,70,.78),rgba(14,38,59,.64));border-color:rgba(167,213,234,.35);box-shadow:0 12px 34px #020b1829,inset 1px 1px 1px #b6e4fb3b}
+
+.mouse-right-button{fill:transparent;transition:fill .12s}.mouse-guide.drag-active .drag-motion{opacity:.4}.mouse-guide.pan-active .mouse-right-button{fill:#34bfdc99}.mouse-guide.pan-active .drag-motion{opacity:1;color:#0b99b8}.mouse-guide.pan-active svg{color:#0b99b8}
+
+/* Match first-line geometry throughout badge expansion; titles wrap in their own column. */
+#app #detail .pin.detail-surface #detail-kicker{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);align-items:start;column-gap:7px;line-height:30px}
+#app #detail .pin.detail-surface .detail-topic{min-width:0;margin:0;line-height:30px;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:left}
+
+:root{--checkpoint-copy:#3d4f59}
+.night-mode{--checkpoint-copy:#c1d6df}
+
+/* Each panel fits its full heading; paragraph text begins below its number. */
+#app #detail .pin.detail-surface .detail-topic{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+#app #detail .pin.detail-surface .detail-topic,#app #detail .pin.detail-surface .pin-number{font-weight:700}
+#app #detail .pin.detail-surface p{margin-inline:37px 0;max-width:none;width:auto;align-self:stretch;font-weight:400;text-wrap:wrap}
+
+/* Responsive navigation and touch-first city interaction. */
+html,body{width:100%;height:100%;overflow:hidden}#app{min-height:0;height:100dvh}#scene{inset:0}#scene canvas{width:100%;height:100%}
+#locations-toggle{display:none}.intro .touch-guide{display:none}#app #detail .pin.detail-surface .detail-topic{font-size:var(--detail-title-size,20px)}
+@media(max-width:900px){
+ #locations-toggle{position:absolute;display:flex;align-items:center;gap:9px;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:8;min-height:44px;padding:10px 15px;border:1px solid #ffffffd1;border-radius:14px;background:linear-gradient(140deg,#fcffffc9,#e2f3faad);backdrop-filter:blur(6px);color:#167c9f;font-size:14px;box-shadow:0 5px 20px #487f9820}
+ .world-loading #locations-toggle{visibility:hidden}
+ .intro{display:none;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 52px);bottom:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 88px - env(safe-area-inset-bottom));padding:14px 16px;transform:none;z-index:7}
+ .intro[data-open="true"]{display:flex}.intro>h1{margin:0 0 10px}.intro .panel-orb{width:44px;height:44px;flex-basis:44px}.intro .h2-mark{font-size:44px}.intro .hydrogen-topic{font-size:20px;margin-top:4px}.intro>p{font-size:12px;margin-bottom:4px}
+ .intro .sections{flex:1 1 auto;min-height:60px;max-height:none;margin-top:4px;overflow-y:auto;touch-action:pan-y}.intro .zone{min-height:44px;padding:10px 7px;font-size:14px}.intro .zone small{font-size:12px}
+ .intro #key-indicator{flex:0 0 auto;margin-top:8px;padding-top:6px;row-gap:6px}.intro #key-indicator .controls button{min-width:44px;min-height:44px}.intro #key-indicator .input-guide>span{font-size:12px}
+ #detail #close{width:44px;height:44px;right:1px;top:0;font-size:24px}
+ .night-mode #locations-toggle{background:linear-gradient(140deg,#183146e0,#0e263bc9);color:#75daf1;border-color:#a7d5ea59}
+}
+@media(pointer:coarse){
+ .intro #mouse-indicator,.intro #key-indicator>.input-guide:not(.mode-guide){display:none}.intro .touch-guide{display:block;width:auto;margin:8px 0 0;font-size:12px;line-height:1.4;text-align:center;color:var(--checkpoint-copy)}
+ .pin:not(.detail-surface)::after{content:"";position:absolute;inset:-5px 0;pointer-events:auto}.pin .pin-name{display:none}
+}
+@media(max-width:900px) and (max-height:500px){.intro>h1,.intro>p:not(.touch-guide){display:none}.intro{padding:10px 14px;max-height:calc(100dvh - 80px - env(safe-area-inset-bottom))}.intro .sections{min-height:44px}.intro #key-indicator{margin-top:4px}}
+@media(max-height:480px){.loader-center{height:auto}.loader-orbit{width:140px;height:140px;margin-bottom:12px}.loader-orb{inset:14px}#loading h2{font-size:24px;margin:8px 0}#loading p{margin-bottom:12px}}
+
+/* Four view/music controls fit desktop and compact navigation. */
+.intro #key-indicator{grid-template-columns:repeat(8,minmax(0,1fr))}
+.intro #key-indicator #mouse-indicator{grid-column:1 / 5}
+.intro #key-indicator>.input-guide:not(.mode-guide):not(#mouse-indicator){grid-column:5 / 9}
+#music-toggle svg{width:24px;height:24px}#music-toggle .music-muted-mark{display:none}
+#music-toggle[data-muted="true"] .music-waves{display:none}
+#music-toggle[data-muted="true"] .music-muted-mark{display:block}
+#music-toggle:disabled{opacity:.5;cursor:default}
+
+#loading #loading-phase{margin-bottom:4px}#loading #loading-music-state{font-size:12px;line-height:18px;min-height:18px;margin:0 0 10px;color:#527c94}
+#loading-music-actions{display:flex;justify-content:center;gap:10px;margin-top:16px}#loading-music-actions[hidden]{display:none}
+#loading-music-actions button{min-height:44px;border:1px solid #bad5e2;border-radius:10px;padding:10px 14px;background:#eef8fc;color:#267a9f;font-size:14px}#enter-with-music{font-weight:500}
+
+@media(max-height:480px){.loader-orbit{width:100px;height:100px;margin-bottom:8px}.loader-orb{inset:10px}#loading h2{font-size:20px;margin:4px 0}.loader-eyebrow{font-size:10px}#loading-music-actions{margin-top:8px}#loading #loading-music-state{margin-bottom:6px}}
+
+/* The original loading orb becomes the menu's persistent glass surface. */
+.world-revealing #scene,.world-revealing #labels,.world-revealing .intro,.world-revealing #locations-toggle{pointer-events:none!important}
+.morph-host{isolation:isolate;background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.morph-host::before{display:none!important}
+.morph-host>.sidebar-orb-surface{position:absolute!important;inset:-1px!important;width:calc(100% + 2px)!important;height:calc(100% + 2px)!important;z-index:-1!important;pointer-events:none!important;border-radius:inherit!important;transform:none!important}
+.sidebar-orb-surface{inset:auto;animation:none!important;mask-image:none!important;-webkit-mask-image:none!important;contain:none!important;backface-visibility:visible;border:1px solid #ffffffd1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sidebar-orb-surface::before{display:none!important}
+.sidebar-orb-surface::after{border-radius:inherit;box-shadow:none;background:none}
+.sidebar-orb-surface.settled{background:linear-gradient(140deg,#fcffffc9,#e2f3faad)!important;box-shadow:0 12px 38px #487f9820!important}
+.sidebar-orb-surface.settled>*{display:none!important}
+.night-mode .sidebar-orb-surface.settled{background:linear-gradient(140deg,#183146e0,#0e263bc9)!important}
+/* The loading backdrop becomes the same persistent glass menu surface. */
+.world-revealing #scene,.world-revealing #labels,.world-revealing .intro,.world-revealing #locations-toggle{pointer-events:none!important}
+.morph-host{isolation:isolate;background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.morph-host::before{display:none!important}
+.morph-host>.loading-glass-surface{position:absolute!important;inset:-1px!important;width:calc(100% + 2px)!important;height:calc(100% + 2px)!important;z-index:-1!important;pointer-events:none!important;border-radius:inherit;transform:none;background:rgba(242,251,255,.72);border:1px solid #ffffffd1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 12px 38px #487f9820}
+.night-mode .loading-glass-surface{background:rgba(18,43,62,.85)!important}
+
+/* Carry the original animated orb into the menu without fading or restarting it. */
+.orb-from-loader::before{display:none!important}
+.orb-from-loader .loader-orb-flow{position:absolute;inset:-40%;display:block;pointer-events:none;background:radial-gradient(ellipse at 30% 34%,#335d9ff5 0%,#477badb0 25%,transparent 51%),radial-gradient(ellipse at 68% 69%,#70d8a6f5 0%,#69d2b6b0 27%,transparent 54%),radial-gradient(ellipse at 72% 25%,#ad91d9dd,transparent 53%);transform-origin:50% 50%;transform:translate3d(0,0,0);animation:loader-fluid-loop 3.2s linear infinite;will-change:transform;backface-visibility:hidden;contain:paint}
+#locations-toggle .menu-launch-orb{width:20px;height:20px;flex:0 0 20px}
+.menu-type-run{font:inherit;color:inherit;letter-spacing:inherit}
+@media(prefers-reduced-motion:reduce){.orb-from-loader .loader-orb-flow{animation:none}}
+
+
+/* One permanent orb skin and compositor loop, independent of loading progress. */
+#app .continuous-orb{isolation:isolate;overflow:hidden;border-radius:50%;background:#dfe5ed;box-shadow:inset 0 0 12px 6px #ffffff88,0 3px 12px #456f9220;animation:none!important;contain:paint;backface-visibility:hidden;will-change:transform;transform:translate3d(0,0,0);mask-image:none;-webkit-mask-image:none}
+#app .continuous-orb::before{content:none!important;animation:none!important}
+#app .continuous-orb::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse at 30% 24%,#ffffff88,transparent 40%);box-shadow:inset 0 0 7px 3px #ffffff66;transform:none;pointer-events:none}
+#app .continuous-orb .loader-orb-flow{position:absolute;inset:-45%;display:block;border-radius:50%;background:radial-gradient(ellipse at 30% 34%,#335d9ff5 0%,#477badb0 25%,transparent 51%),radial-gradient(ellipse at 68% 69%,#70d8a6f5 0%,#69d2b6b0 27%,transparent 54%),radial-gradient(ellipse at 72% 25%,#ad91d9dd,transparent 53%);animation:orb-free-loop 4s linear infinite;animation-play-state:running;transform-origin:50% 50%;will-change:transform;backface-visibility:hidden;pointer-events:none;contain:paint}
+@keyframes orb-free-loop{from{transform:rotate(0deg) translateZ(0)}to{transform:rotate(360deg) translateZ(0)}}
+@media(prefers-reduced-motion:reduce){#app .continuous-orb .loader-orb-flow{animation:none}}
+
+/* Keep first-frame WebGL presentation isolated from the loading compositor. */
+.world-loading #scene{visibility:hidden}
+.world-ready #scene{visibility:visible}
+
+/* Six evenly sized controller icons, three columns by two rows. */
+.intro #key-indicator>#mouse-indicator,.intro #key-indicator>.input-guide:not(.mode-guide){display:flex}
+.intro #key-indicator{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:10px 5px;align-items:start}
+.intro #key-indicator>.input-guide{grid-column:auto!important;grid-row:auto!important;width:100%!important;min-width:0;gap:5px!important;align-self:start;align-items:center}
+.intro #key-indicator .controls button,.intro #key-indicator .mouse-control-frame{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center}
+.intro #key-indicator .controls button>svg,.intro #key-indicator #mouse-indicator svg{width:32px;height:32px}
+.intro #key-indicator .input-guide>span{font-size:12px;line-height:1.25;min-height:30px;display:flex;align-items:flex-start;justify-content:center;text-align:center}
+.intro #key-indicator .arrow-pad{position:relative;width:44px;height:44px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:0}
+.intro #key-indicator .arrow-pad>.arrow-control-icon{position:absolute;inset:6px;width:32px;height:32px;pointer-events:none}
+.intro #key-indicator .arrow-pad button{width:100%;height:100%;min-width:0;min-height:0;z-index:1;outline-offset:1px}
+.intro #key-indicator .arrow-pad button>svg{display:none}
+.intro #key-indicator .arrow-pad button[data-navigation-key="ArrowDown"]{grid-column:2;grid-row:3}
+.arrow-pad:has([data-navigation-key="ArrowUp"].pressed) .arrow-up,.arrow-pad:has([data-navigation-key="ArrowDown"].pressed) .arrow-down,.arrow-pad:has([data-navigation-key="ArrowLeft"].pressed) .arrow-left,.arrow-pad:has([data-navigation-key="ArrowRight"].pressed) .arrow-right{stroke:#0b99b8;stroke-width:var(--menu-icon-stroke)}
+
+/* Equal physical stroke weight across differently scaled controller drawings. */
+#loading .loader-orbit::before{content:none}
+#loading .loader-orbit>span{display:none;animation:none}
+:root{--menu-icon-stroke:1.2px}
+.intro #key-indicator{--controller-ink:#387f9b}
+.night-mode .intro #key-indicator{--controller-ink:#a7d9eb}
+.intro #key-indicator .controls button>svg,.intro #key-indicator #mouse-indicator svg,.intro #key-indicator .arrow-control-icon{color:var(--controller-ink);stroke:currentColor;stroke-width:var(--menu-icon-stroke);stroke-linecap:round;stroke-linejoin:round;shape-rendering:geometricPrecision;filter:none;display:block}
+.intro #key-indicator svg :is(path,rect,circle,line,polyline,polygon,ellipse){vector-effect:non-scaling-stroke;stroke:currentColor;stroke-width:var(--menu-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.intro #key-indicator #mouse-indicator :is(.mouse-button,.mouse-right-button){stroke:none}
+.intro #key-indicator #mouse-indicator .drag-motion{opacity:1}
+.intro #key-indicator .arrow-pad:has([data-navigation-key="ArrowUp"].pressed) .arrow-up,.intro #key-indicator .arrow-pad:has([data-navigation-key="ArrowDown"].pressed) .arrow-down,.intro #key-indicator .arrow-pad:has([data-navigation-key="ArrowLeft"].pressed) .arrow-left,.intro #key-indicator .arrow-pad:has([data-navigation-key="ArrowRight"].pressed) .arrow-right{color:#0b99b8;stroke-width:var(--menu-icon-stroke)}
+
+/* Optional architectural outline view; original six-control grid is retained. */
+#wireframe-toggle{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:9px;min-height:44px;padding:10px 15px;border:1px solid #ffffffd9;border-radius:14px;background:#eef8fbcf;backdrop-filter:blur(12px);color:#387f9b;font:400 12px/1.2 Manrope,sans-serif;box-shadow:0 4px 20px #487f981a}#wireframe-toggle svg{width:24px;height:24px}#wireframe-toggle[aria-pressed="true"]{background:#deeff7ed;color:#17658b}#wireframe-toggle:disabled{cursor:progress;opacity:.7}.world-loading #wireframe-toggle,.world-revealing #wireframe-toggle{visibility:hidden;pointer-events:none}@media(max-width:600px){#wireframe-toggle{right:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:9px 12px}}
+
+/* Wireframe is part of the persistent glass menu. */
+.intro #wireframe-toggle{position:relative;inset:auto;z-index:auto;flex:0 0 auto;width:100%;min-height:40px;margin-top:8px;padding:8px 12px;justify-content:center;border:1px solid #a5c8d66b;border-radius:10px;background:#e6f3f980;box-shadow:none;backdrop-filter:none;color:var(--controller-ink,#387f9b)}.intro #wireframe-toggle[aria-pressed="true"]{background:#cce9f5b3;border-color:#5da6c3}.intro #wireframe-toggle svg{width:24px;height:24px}.night-mode .intro #wireframe-toggle{color:#a7d9eb;background:#18384f80}.intro #wireframe-toggle:focus-visible{outline:2px solid #387f9b;outline-offset:2px}
+
+/* One view control cycles Day, Night and animated Wireframe. */
+.intro #key-indicator #day-night :is(.sun-icon,.moon-icon,.wireframe-icon){display:none}.intro #key-indicator #day-night[data-next-view="day"] .sun-icon,.intro #key-indicator #day-night[data-next-view="night"] .moon-icon,.intro #key-indicator #day-night[data-next-view="wireframe"] .wireframe-icon{display:block}.intro #day-night:disabled{cursor:progress;opacity:.7}
+
+/* One active view icon, centered in the same controller frame. */
+#app .intro #key-indicator #day-night>svg[hidden]{display:none!important}#app .intro #key-indicator #day-night>svg{grid-area:1 / 1}#app .intro #key-indicator #day-night{overflow:hidden}
+
+/* Glass colours follow the continuous scene-lighting blend, without a class-toggle flash. */
+#app .intro{--glass-mix:calc(var(--glass-night,0)*100%);scrollbar-color:color-mix(in srgb,#b8d3df,#52778b var(--glass-mix)) transparent}
+#app .intro.morph-host>.loading-glass-surface{background:color-mix(in srgb,rgba(242,251,255,.72),rgba(18,43,62,.85) var(--glass-mix))!important;border-color:color-mix(in srgb,rgba(255,255,255,.82),rgba(167,213,234,.35) var(--glass-mix))}
+#app .intro .h2-mark{color:color-mix(in srgb,#167c9f,#75daf1 var(--glass-mix))}
+#app .intro .hydrogen-topic{color:color-mix(in srgb,#254658,#e1f5ff var(--glass-mix))}
+#app .intro>p{color:color-mix(in srgb,#7894a0,#aac8d8 var(--glass-mix))}
+#app .intro .zone{color:color-mix(in srgb,#567784,#aac8d8 var(--glass-mix));border-color:color-mix(in srgb,#cfdee5,#54728366 var(--glass-mix));transition:padding .2s}
+#app .intro .zone:is(.active,:hover){color:color-mix(in srgb,#079bc8,#d7f6ff var(--glass-mix));background:color-mix(in srgb,#f7fdffb3,#a7def213 var(--glass-mix))}
+#app .intro .zone small{color:inherit;transition:none}
+#app .intro #key-indicator{--controller-ink:color-mix(in srgb,#387f9b,#a7d9eb var(--glass-mix));color:var(--controller-ink);border-color:color-mix(in srgb,#a5c8d64d,#7fa7bd40 var(--glass-mix))}
+#app .intro #key-indicator .input-guide>span{color:color-mix(in srgb,#6e93a4,#aac8d8 var(--glass-mix))}
+
+/* Continuous glass treatment for badges, detail cards and compass labels too. */
+#app{--glass-mix:calc(var(--glass-night,0)*100%);--checkpoint-highlight:color-mix(in srgb,#079bc8,#62d5f3 var(--glass-mix));--checkpoint-copy:color-mix(in srgb,#405762,#c1d6df var(--glass-mix))}
+#app :is(#labels .pin,#detail .detail-surface){background:linear-gradient(140deg,color-mix(in srgb,rgba(252,255,255,.66),rgba(24,49,70,.78) var(--glass-mix)),color-mix(in srgb,rgba(226,243,250,.38),rgba(14,38,59,.64) var(--glass-mix)))!important;border-color:color-mix(in srgb,rgba(255,255,255,.82),rgba(167,213,234,.35) var(--glass-mix))!important;box-shadow:0 12px 34px color-mix(in srgb,#2e5a7017,#020b1829 var(--glass-mix)),inset 1px 1px 1px color-mix(in srgb,#fffffff2,#b6e4fb3b var(--glass-mix))!important}
+#app #labels .pin{color:color-mix(in srgb,#3d788f,#b4e1ef var(--glass-mix))!important}
+#app #detail .detail-surface :is(.detail-topic,.pin-number,#close){color:var(--checkpoint-highlight)!important}
+#app #detail .detail-surface p{color:var(--checkpoint-copy)!important}
+#app .direction-marker,#app #locations-toggle{background:color-mix(in srgb,#f1faff,#18394d var(--glass-mix))!important;color:color-mix(in srgb,#437b96,#b4e1ef var(--glass-mix))!important;border-color:color-mix(in srgb,#bfd7e3,#719caf66 var(--glass-mix))!important}
+#app .intro .zone.active .dot{box-shadow:0 0 4px 1px #29cae480,0 0 9px 3px #29cae440}
+#app .intro #day-night:disabled{opacity:1}
+.intro #key-indicator #day-night .glacier-icon{display:none}.intro #key-indicator #day-night[data-next-view="glacier"] .glacier-icon{display:block}
+
+.ar-handoff{box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-height:90dvh;padding:24px;border:1px solid #fff;border-radius:18px;background:#eff9fc;color:#183c50;font:15px/1.45 Manrope,sans-serif;text-align:center}
+.ar-handoff::backdrop{background:#16384366}
+.ar-handoff h2{font-size:20px;margin:0}
+.ar-handoff p{margin:10px 0}
+.ar-handoff img{display:block;max-width:100%;height:auto;margin:12px auto;background:white}
+.ar-handoff a{color:#096a82}
+.ar-handoff button{display:block;margin:16px auto 0;padding:7px 18px;border:1px solid #87acba;border-radius:8px;background:white;color:#164c61;cursor:pointer}
+.ar-handoff .vr-qr-title{padding-inline:20px}
+.ar-handoff .here{
+  min-height:44px;
+  border:1px solid #9ac6d8;
+  border-radius:12px;
+  color:#164c61;
+  background:linear-gradient(145deg,rgba(252,255,255,.82),rgba(196,230,242,.72) 65%,rgba(173,217,231,.64));
+  -webkit-backdrop-filter:blur(6px) saturate(115%);
+  backdrop-filter:blur(6px) saturate(115%);
+  box-shadow:inset 0 1px 1px #fff,0 3px 9px #376c821c;
+}
+.ar-handoff .here:hover{border-color:#649fb7}
+.ar-handoff .here:focus-visible{outline:2px solid #16768e;outline-offset:3px}
+.ar-handoff .here:active{box-shadow:inset 0 1px 4px #376c822b}
+.ar-handoff .vr-qr-close{position:absolute;top:2px;right:2px;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:#16768e;font:400 22px/1 Manrope,sans-serif}
+
+.city-panorama{position:fixed;inset:0;z-index:24;pointer-events:none;font:15px/1.4 Manrope,sans-serif;color:#183c50}
+.city-panorama[hidden],.city-panorama button[hidden]{display:none}
+.city-panorama .look{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}
+.city-panorama .look:active{cursor:grabbing}
+.pano-controls{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:94vw;padding:8px 12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:#eff9fcf2;border:1px solid white;border-radius:14px;pointer-events:auto}
+.pano-controls button{font:inherit;color:#164c61;border:1px solid #87acba;border-radius:8px;background:#fff;padding:8px;cursor:pointer}
+.panorama-open :is(.intro,#labels,#detail,#locations-toggle,#wireframe-toggle){visibility:hidden}
+
+.xr-overlay{position:fixed;inset:0;z-index:30;pointer-events:none;background:transparent}
+.xr-overlay #city-xr{pointer-events:auto;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-height:calc(100dvh - 24px);overflow:auto}
+.xr-overlay:xr-overlay{inset:0;width:100%;height:100%;padding:0;margin:0;background:transparent}
+.xr-overlay:xr-overlay #city-xr h2{display:none}
+#app #scene canvas{width:100%;height:100%}
+.pano-controls{max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)))}
+
+.city-panorama .tour-eye{display:none}
+.city-panorama.split-view .tour-eye{display:block;position:absolute;top:0;bottom:0;width:50%;left:0;pointer-events:none}
+.city-panorama.split-view .tour-eye:nth-child(2){left:50%}
+.gaze-dot{position:absolute;left:50%;top:50%;width:58px;height:32px;transform:translate(-16px,-50%);pointer-events:none}
+#app .intro #key-indicator .xr-tile button{width:100%;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:6px 0 0;cursor:pointer}
+#app .intro #key-indicator .xr-tile button span{font:400 12px/1.25 Manrope,sans-serif;letter-spacing:0;text-transform:none;color:inherit;padding:6px 0;min-height:30px}
+.city-panorama .vr-exit,.city-panorama .vr-motion{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));right:12px;color:#21566b;background:#eff9fcde;border:1px solid white;border-radius:9px;padding:6px 10px}.city-panorama .vr-exit{pointer-events:auto}.city-panorama .vr-motion{right:90px;max-width:65%}
+#app .intro #key-indicator button:disabled{opacity:.35;filter:grayscale(1);cursor:default}
+#app .intro #key-indicator .xr-tile a[rel=ar]{display:flex;align-items:center;flex-direction:column;gap:5px;width:100%;padding:6px 0 0;text-decoration:none;color:var(--controller-ink)}
+.xr-tile a[rel=ar] img{width:32px;height:32px}.xr-tile a[rel=ar] span{font:400 12px/1.25 Manrope,sans-serif;padding:6px 0;min-height:30px}
+.xr-overlay #city-xr{position:absolute;padding:12px;border-radius:12px;background:#eff9fcf0;color:#183c50}.xr-overlay #city-xr[hidden],.xr-overlay #city-xr [hidden]{display:none}
+.city-panorama{height:100dvh;width:100%}
+
+#app .intro #key-indicator .xr-tile button>svg,#app .intro #key-indicator .xr-tile a[rel=ar]>img{width:28px;height:28px;margin:2px 0}
+#locations-toggle svg,#wireframe-toggle svg,#app .intro #key-indicator svg{stroke-width:var(--menu-icon-stroke)}
+
+button,input,select,textarea{font-family:Manrope,sans-serif}

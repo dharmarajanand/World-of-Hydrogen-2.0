@@ -1,0 +1,147 @@
+:root {
+  --nova-ink:#18243a;
+  --nova-cloud:#f8faff;
+  --nova-violet:#6557f5;
+  --nova-mint:#55e8cf;
+  --nova-sun:#ffd95a;
+  --nova-coral:#ff718a;
+}
+#app #locations-sidebar {
+  background:linear-gradient(155deg,#f8fafffa 0%,#faf9fffa 60%,#e1faf6f5);
+  color:var(--nova-ink);
+  border:1px solid #b7b1eb;
+  box-shadow:0 16px 60px #18243a28;
+}
+#app #locations-sidebar .hydrogen-topic,#app #detail-title {
+  color:var(--nova-ink);font-weight:750;letter-spacing:-.035em;
+}
+#app #locations-sidebar {border:1px solid #c4c9cf}
+#app #locations-sidebar .panel-title-row {overflow:visible;align-items:center}
+#app #locations-sidebar .h2-mark {
+  display:inline-block;overflow:visible;letter-spacing:-.045em;
+  color:transparent;background:linear-gradient(100deg,var(--nova-violet) 8%,var(--nova-mint) 95%);background-clip:text;-webkit-background-clip:text;text-shadow:none;
+  line-height:1.05;padding:.03em .025em .16em 0;
+}
+#app #locations-sidebar .h2-mark sub {
+  position:static;font-size:.48em;line-height:1;letter-spacing:0;vertical-align:-.18em;color:inherit
+}
+#app .panel-orb,#app .continuous-orb {background:var(--nova-violet)}
+#app .panel-orb::before,#app .continuous-orb .loader-orb-flow,#app #loading .loader-orb-flow {
+  background:radial-gradient(ellipse at 28% 32%,#55e8cf 4%,transparent 48%),
+    radial-gradient(ellipse at 73% 64%,#6557f5 5%,transparent 55%),
+    radial-gradient(ellipse at 61% 48%,#55e8cf99,transparent 46%),#6557f5
+}
+#app #locations-sidebar .zone {
+  border-radius:8px;
+  transition:background-color .16s ease,box-shadow .16s ease;
+}
+#app #locations-sidebar .zone small {color:#584da5;font-variant-numeric:tabular-nums}
+#app #locations-sidebar .zone.active {background:#e7e3ff;color:#251d66;box-shadow:inset 3px 0 var(--nova-violet)}
+#app #locations-sidebar .zone.active .dot {background:var(--nova-violet);box-shadow:0 0 0 3px #6557f52b}
+#app #key-indicator button:not(:disabled),#app #locations-toggle {
+  border-color:#b2abd8;color:#332d68;background:linear-gradient(150deg,#fff,#efedff);
+}
+#app #key-indicator button[aria-pressed=true] {background:#44389e;color:white}
+#app #detail-kicker {color:#5143b4}
+#app #detail #back {background:#463ab2;color:white;border-color:transparent}
+#app .pin {border-color:#a8a1db}
+#app :is(button,a,[role=button]):focus-visible,dialog :is(button,a):focus-visible {
+  outline:3px solid #5547d6;outline-offset:2px;box-shadow:0 0 0 5px white;
+}
+@media(hover:hover){
+  #app #locations-sidebar .zone:hover,#app #key-indicator button:not(:disabled):hover {background:#dbf7f1;color:#18243a;box-shadow:inset 3px 0 #159c8b}
+}
+#app #loading {background:radial-gradient(ellipse at 20% 25%,#e0dbff,transparent 54%),radial-gradient(ellipse at 85% 78%,#c5f7ef,transparent 55%),#f8faff}
+
+#app #loading-bar {background:linear-gradient(90deg,#6557f5,#55e8cf)}
+@media(prefers-reduced-motion:reduce){#app #locations-sidebar .zone{transition:none}#app #loading .loader-orb-flow{animation:none}}
+#app #city-menu-glass {background:linear-gradient(145deg,#fafafff7,#eef0ffeb 65%,#e3faf5ef);border:1px solid #c4c9cf}
+#app #locations-sidebar .zone .dot {background:var(--nova-violet)}
+#app #locations-sidebar .zone:nth-child(4n+2) .dot {background:#168774}
+#app #locations-sidebar .zone:nth-child(4n+3) .dot {background:#b37f12}
+#app #locations-sidebar .zone:nth-child(4n) .dot {background:#ce4163}
+#app #locations-sidebar #sections {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b5aee3 transparent;touch-action:pan-y}
+#app #locations-sidebar #sections .zone {color:#18243a;font-weight:600;flex-shrink:0;min-height:26px}
+#app #locations-sidebar #sections .zone .dot {background:var(--district-accent);box-shadow:none}
+#app #locations-sidebar #sections .zone:is(.active,.district-highlight) {background:#e4dfff;box-shadow:inset 4px 0 var(--district-accent)}
+#app #labels .pin:not(.detail-surface):is(.active,.district-highlight) {background:var(--district-accent);color:white;border:2px solid white;box-shadow:0 0 0 3px var(--district-accent),0 4px 14px #18243a44}
+#app #locations-sidebar>p,#app #locations-sidebar #key-indicator {color:#344258}
+#app #locations-sidebar #key-indicator button:not(:disabled) {background:transparent;border-radius:9px;color:#44389e;box-shadow:none}
+#app #locations-sidebar #key-indicator button:not(:disabled):is(:hover,:focus-visible) {background:#e1ddff}
+#app #locations-sidebar #key-indicator button[aria-pressed=true] {color:#fff;background:#5145bd}
+@media(max-width:700px){#app #locations-sidebar #sections .zone{min-height:44px}}
+@media(max-height:650px){#app #locations-sidebar{overflow-y:auto;overscroll-behavior:contain}#app #locations-sidebar #sections{min-height:72px}}
+/* In the location menu, mint identifies the current selection. */
+#app #locations-sidebar #sections .zone {color:#49515c;background:transparent;box-shadow:none}
+#app #locations-sidebar #sections .zone small {color:#5a626d}
+#app #locations-sidebar #sections .zone .dot {background:#848a93;box-shadow:none}
+#app #locations-sidebar #sections .zone.district-highlight:not(.active) {background:#e8eaed;color:#282e37;box-shadow:inset 3px 0 #727982}
+#app #locations-sidebar #sections .zone:focus-visible {outline:2px solid #36404a;outline-offset:-2px}
+#app #locations-sidebar #sections .zone.active,
+#app #locations-sidebar #sections .zone[aria-current=location] {background:rgb(85 232 207 / 14%);color:#18243a;box-shadow:inset 2px 0 rgb(40 151 132 / 52%)}
+#app #locations-sidebar #sections .zone.active small {color:#16483e}
+#app #locations-sidebar #sections .zone.active .dot {background:#176653;box-shadow:none}
+#app #labels .pin:not(.detail-surface).district-highlight:not(.active) {background:#e8eaed;border-color:#717780;color:#29313b;box-shadow:0 2px 8px #18243a30}
+#app #labels .pin:not(.detail-surface).active {background:#55e8cf;color:#18243a;border-color:white;box-shadow:0 0 0 2px #237867}
+#app #locations-sidebar #key-indicator button:not(:disabled),#app #locations-sidebar #key-indicator .control-caption {color:#535b65}
+#app #locations-sidebar #key-indicator button:not(:disabled):is(:hover,:focus-visible) {background:#e3e5e9}
+#app #locations-sidebar #key-indicator button[aria-pressed=true]:not(:disabled) {background:#55e8cf;color:#18243a}
+
+#app .pin .pin-orb.continuous-orb,#app #detail .pin-orb.continuous-orb {
+  background:var(--nova-violet);box-shadow:none
+}
+#app .pin .pin-orb.continuous-orb::after,#app #detail .pin-orb.continuous-orb::after {
+  background:radial-gradient(ellipse at 30% 24%,#ffffff88,transparent 40%);
+  box-shadow:inset 0 0 2px 1px #ffffff66
+}
+
+
+#app #locations-sidebar #key-indicator {
+ --controller-ink:var(--control-label);
+ --control-label:#535b65;
+}
+#app #locations-sidebar #key-indicator .input-guide>span,
+#app #locations-sidebar #key-indicator .xr-tile :is(button,a)>span {color:var(--control-label)}
+#app #locations-sidebar #key-indicator :is(button:not(:disabled),a,#mouse-indicator,.arrow-pad) svg {
+ color:var(--controller-ink);stroke:currentColor;
+}
+#app #locations-sidebar #key-indicator :is(button:not(:disabled),a):is(:hover,:focus-visible,[aria-pressed=true]) {background:rgb(85 232 207 / 17%);color:var(--controller-ink)}
+#app #locations-sidebar #key-indicator .arrow-pad button.pressed {background:rgb(85 232 207 / 30%)}
+/* The view switch shows the next action. Keep the night-mode cube unboxed. */
+#app #locations-sidebar #key-indicator #day-night[data-view="night"] {
+ background:none;box-shadow:none;
+}
+#app #locations-sidebar #key-indicator #day-night[data-view="night"]:focus-visible {
+ outline:2px solid var(--nova-violet);outline-offset:2px;
+}
+#app #locations-sidebar #key-indicator .arrow-pad svg path {color:inherit}
+#app #locations-sidebar #key-indicator :is(.drag-active .mouse-button,.pan-active .mouse-right-button,.scroll-active .mouse-wheel) {fill:var(--nova-mint)}
+#app #locations-sidebar #key-indicator button:disabled {color:var(--controller-ink);opacity:.64}
+#app #locations-sidebar #key-indicator button:disabled svg {color:inherit;stroke:currentColor}
+@media(forced-colors:active){
+ #app #locations-sidebar .h2-mark {background:none;color:CanvasText}
+ #app #locations-sidebar #sections .zone.active {outline:1px solid Highlight}
+}
+
+@media (hover:hover) and (pointer:fine) {
+ #app #locations-sidebar #sections .zone:hover {
+  background:rgba(85,232,207,.10) !important;
+  color:var(--row-hover-text,#006d60) !important;
+  box-shadow:none !important;
+ }
+
+ #app #locations-sidebar #sections .zone:hover small {color:inherit !important}
+ #app #locations-sidebar #sections .zone:hover .dot {background:#55e8cf !important;box-shadow:none}
+}
+
+:root {--hub-glass:linear-gradient(145deg,rgba(255,255,255,.92),rgba(238,244,251,.84) 64%,rgba(227,250,245,.86))}
+#app #locations-sidebar {--glass-mix:0%;color:#18243a}
+#app #locations-sidebar :is(.hydrogen-topic,p){color:#24324b}
+#app #locations-sidebar, .ar-tour-glass {border-radius:18px}
+#app #locations-sidebar.morph-host>.loading-glass-surface,
+.ar-tour-glass.ar-handoff, main .ar-tour-glass,
+#app #detail .pin.detail-surface {background:var(--hub-glass)!important;border:1px solid #ffffffbb!important;box-shadow:inset 1px 1px 2px white,0 8px 26px #18243a1c!important;-webkit-backdrop-filter:blur(16px) saturate(1.18);backdrop-filter:blur(16px) saturate(1.18)}
+#app #detail {background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;--checkpoint-highlight:#40388b;--checkpoint-copy:#344258}
+#app #detail[hidden]{display:none!important}
+
+body.wireframe-view #app #labels .pin:not(.detail-surface):is(.active,.district-highlight),body.wireframe-view #app #labels .pin:not(.detail-surface) {background:rgba(248,248,243,.78)!important;border:1px solid #687583!important;color:#33424e!important;box-shadow:none!important}
