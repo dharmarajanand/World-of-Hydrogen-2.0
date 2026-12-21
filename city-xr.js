@@ -24,7 +24,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     vrButton.disabled=pending||!!session;
   }
   const glassStyle=document.createElement('link');
-  glassStyle.rel='stylesheet';glassStyle.href=new URL('./ar-glass.css?v=nova200',import.meta.url).href;
+  glassStyle.rel='stylesheet';glassStyle.href=new URL('./ar-glass.css?v=nova202',import.meta.url).href;
   document.head.append(glassStyle);
   const arHeading='Explore the Hydrogen City in Augmented Reality';
   function tourIcon(mode){
@@ -39,27 +39,75 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
   shareLayer.className='tour-share-layer';
   document.querySelector('#app').append(shareLayer);
   const openShare=()=>shareLayer.querySelector('dialog[open]');
-  function toggleShare(dialog){
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let requestedShare=null,shareMotion=null,afterShare=null;
+
+  // Only one dialog may be visible. A switch finishes the old exit first;
+  // another click while it shrinks simply changes the pending destination.
+  function animateShare(dialog,opening){
+    const hidden={transform:'scale(.80)',opacity:0},shown={transform:'scale(1)',opacity:1};
+    let from=opening?hidden:shown;
+    if(shareMotion){
+      // Reverse an interrupted gesture from the exact frame on screen.
+      const style=getComputedStyle(dialog);
+      from={transform:style.transform,opacity:style.opacity};
+      shareMotion.onfinish=null;shareMotion.cancel();shareMotion=null;
+    }
+    dialog.toggleAttribute('data-leaving',!opening);
+    function finish(){
+      const finished=shareMotion;
+      shareMotion=null;
+      if(!opening)dialog.close();
+      finished?.cancel();
+      if(!opening){
+        const action=afterShare;afterShare=null;
+        if(requestedShare)showShare(requestedShare);
+        else action?.();
+      }
+    }
+    if(reduceMotion.matches||!dialog.animate){finish();return;}
+    shareMotion=dialog.animate([from,opening?shown:hidden],{
+      duration:opening?300:185,fill:'both',
+      easing:opening?'cubic-bezier(.18,.78,.25,1)':'cubic-bezier(.4,0,.78,.52)'
+    });
+    shareMotion.onfinish=finish;
+  }
+  function showShare(next,after=null){
+    afterShare=after;
+    requestedShare=next;
+    shareLayer.classList.toggle('share-active',!!next);
     const current=openShare();
-    if(current)current.close();
-    if(current===dialog)return false;
-    // On compact screens the menu shrinks to its AR / VR / 360 row while sharing.
+    if(current){
+      const leaving=current.hasAttribute('data-leaving');
+      if(current===next&&leaving)animateShare(current,true);
+      else if(current!==next&&!leaving)animateShare(current,false);
+      return;
+    }
+    if(!next)return;
     const menuToggle=document.querySelector('#locations-toggle');
     if(menuToggle.getAttribute('aria-expanded')==='true')menuToggle.click();
-    dialog.show();
-    return true;
+    next.removeAttribute('data-leaving');
+    next.show();
+    if(next===vrShare)void issueCode();
+    animateShare(next,true);
   }
-  // Dismiss before the clicked menu action runs. Never replay a click into the city.
+  function toggleShare(dialog){
+    const next=requestedShare===dialog?null:dialog;
+    showShare(next);
+    return !!next;
+  }
+  // Intercept the native method=dialog close so X and Escape use the same exit.
+  shareLayer.addEventListener('submit',event=>{
+    event.preventDefault();showShare(null);
+  });
   document.addEventListener('click',event=>{
     const current=openShare();
     if(!current||current.contains(event.target)||event.target.closest('#view-ar,#view-vr,#view-video'))return;
-    current.close();
+    showShare(null);
   },true);
   window.addEventListener('keydown',event=>{
-    if(event.key!=='Escape')return;
-    const current=openShare();
-    if(!current)return;
-    event.preventDefault();event.stopPropagation();current.close();
+    if(event.key!=='Escape'||!openShare())return;
+    event.preventDefault();event.stopPropagation();showShare(null);
   },true);
   // AR, VR and video share the sidebar glass and a single keyboard-accessible layout.
   function tourDialog(mode,title,label,actionTag='button'){
@@ -89,10 +137,13 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     }
     function setLink(url){
       reset();
-      code.hidden=copy.hidden=!url;
+      // The code, hint and action row occupy the same space even while Wi-Fi responds.
+      code.querySelector('.tour-error')?.remove();
+      code.hidden=copy.hidden=false;
+      code.setAttribute('aria-busy',String(!url));copy.disabled=!url;
       shareUrl=url?new URL(url,document.baseURI).href:'';
       if(!shareUrl)return;
-      if(mode==='ar')hint.textContent='Scan the QR code to view on your phone.';
+      if(mode==='ar')hint.textContent='Scan the QR code to view on your mobile.';
       if(mode==='vr')hint.textContent='Scan the QR code to view in your headset.';
       drawTourQR(code.querySelector('canvas'),shareUrl,mode==='video'?'360':mode);
     }
@@ -117,7 +168,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     return {dialog,hint,action,setLink};
   }
   const localHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  const arPanel=tourDialog('ar','Green Hydrogen AR','Open link');
+  const arPanel=tourDialog('ar','Green Hydrogen AR','Open AR link');
   const {dialog:qr,action:previewButton}=arPanel;
   const arBase = localHost ? 'https://dharmarajanand.github.io/World-of-Hydrogen-2.0/' : new URL('./',location.href);
   arPanel.setLink(new URL('?xr=ar',arBase).href);
@@ -518,7 +569,10 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     else if(appleMobile)location.assign('./ar.html');
     else beginPreview();
   }
-  previewButton.onclick=startArHere;
+  previewButton.onclick=()=>{
+    if(supported.has('immersive-ar')){showShare(null);void enter('immersive-ar');}
+    else showShare(null,startArHere);
+  };
   function message(s){status.textContent=s;}
   function paintBoard(title,body){
     const c=boardCanvas.getContext('2d'),scale=3,textX=60,padding=22;
@@ -627,10 +681,16 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
       const {videoId}=await response.json();if(!/^[A-Za-z0-9_-]{11}$/.test(videoId||''))return;
       video.action.href='https://youtu.be/'+videoId;
       video.setLink(video.action.href);
-      video.hint.textContent='Scan the QR to watch the 360\u00b0 tour.';
+      video.hint.textContent='Scan the QR code to watch the 360\u00b0 tour.';
       videoButton.title='Watch the 360\u00b0 video';videoButton.disabled=false;
     }catch{ /* An unpublished video has no active destination. */ }
   }
+  video.action.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(video.action.target==='_blank'){showShare(null);return;}
+    event.preventDefault();
+    showShare(null,()=>location.assign(video.action.href));
+  });
   videoButton.onclick=()=>{
     if(toggleShare(video.dialog))window.atlasNarration?.stop();
   };
@@ -639,15 +699,23 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     if(supported.has('immersive-vr'))void enter('immersive-vr');
     else openPanorama();
   }
-  const vrPanel=tourDialog('vr','Green Hydrogen VR','Open link');
+  const vrPanel=tourDialog('vr','Green Hydrogen VR','Open VR link');
   const {dialog:vrShare,hint}=vrPanel;
-  vrPanel.action.onclick=()=>{vrShare.close();startVrHere();};
+  vrPanel.action.onclick=()=>{
+    // XR, motion sensors and fullscreen need the original user gesture.
+    if(handheld||supported.has('immersive-vr')){showShare(null);startVrHere();}
+    else showShare(null,startVrHere);
+  };
   let handoffId=0,renew;
-  vrShare.onclose=()=>{if(!vrShare.open){handoffId++;clearTimeout(renew);}};
+  vrShare.onclose=()=>{if(!vrShare.open){handoffId++;clearTimeout(renew);renew=null;}};
   async function issueCode(){
     const id=++handoffId;
-    vrPanel.setLink(null);
-    hint.textContent='Preparing your headset link\u2026';
+    clearTimeout(renew);
+    if(!renew){
+      vrPanel.setLink(null);
+      hint.textContent='Scan the QR code to view in your headset.';
+    }
+    renew=null;
     try{
       const share=localHost?await fetch('http://127.0.0.1:4194/vr',{
         method:'POST',cache:'no-store',signal:AbortSignal.timeout(5000)
@@ -660,11 +728,17 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
       vrPanel.setLink(url.href);
       if(share)renew=setTimeout(issueCode,share.lifetime-60000);
     }catch{
-      if(id!==handoffId)return;
-      hint.textContent=localHost?'Connect to Wi-Fi and reopen the city with its preview launcher to share a code. You can still use VR here.':'The QR code is unavailable. You can still use VR here.';
+      if(!vrShare.open||id!==handoffId)return;
+      vrPanel.setLink(null);
+      const slot=vrShare.querySelector('.tour-code');
+      slot.setAttribute('aria-busy','false');
+      const error=document.createElement('span');error.className='tour-error';
+      error.textContent=localHost?'Connect to Wi-Fi and reopen the city to share a headset link.':'QR code unavailable.';
+      slot.append(error);
+      hint.textContent='You can still open VR on this device.';
     }
   }
-  vrButton.onclick=()=>{if(toggleShare(vrShare))void issueCode();};
+  vrButton.onclick=()=>toggleShare(vrShare);
   arButton.onclick=()=>toggleShare(qr);
   async function detect(){
     arButton.disabled=vrButton.disabled=true;

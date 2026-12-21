@@ -26,6 +26,9 @@ function roofBox(...args){const mesh=box(...args);mesh.userData.roofTiles=true;r
 function pavedBox(...args){
  const mesh=box(...args);mesh.userData.stoneFloor=true;return mesh;
 }
+function boundaryPost(...args){
+ const post=box(...args);post.userData.lightPost=true;return post;
+}
 function boundaryBox(...args){
  const wall=box(...args);wall.userData.boundaryTile=true;return wall;
 }
@@ -111,10 +114,22 @@ function junctionApproach(actor,junction){
  return dx*actor.t.x+dz*actor.t.z>0 && Math.abs(dx*actor.t.z-dz*actor.t.x)<3;
 }
 function reserveRoadJunctions(actors){for(const junction of roadJunctions){const holder=actors.find(a=>a.owner===junction.owner);if(holder&&Math.hypot(holder.p.x-junction.x,holder.p.z-junction.z)<=5.2+holder.halfLength)continue;junction.owner=null;let nearest=Infinity;for(const actor of actors){if(actor.owner.fuelLeft>0)continue;const dx=junction.x-actor.p.x,dz=junction.z-actor.p.z,distance=Math.hypot(dx,dz);if(distance>5+actor.halfLength||!junctionApproach(actor,junction))continue;if(distance<nearest){nearest=distance;junction.owner=actor.owner;}}}}
-function safeRoadStep(owner,step){if(!roadTrafficReady||step<=0)return step;const actors=trafficSnapshot??(trafficSnapshot=roadTrafficActors()),self=actors.find(a=>a.owner===owner);if(!self)return step;reserveRoadJunctions(actors);let allowed=step;for(const junction of roadJunctions){if(!junction.owner||junction.owner===owner)continue;const dx=junction.x-self.p.x,dz=junction.z-self.p.z,distance=Math.hypot(dx,dz);if(junctionApproach(self,junction)&&distance<12)allowed=Math.min(allowed,Math.max(0,distance-4.5-self.halfLength));}for(const other of actors){if(other===self||self.p.distanceToSquared(other.p)>144)continue;const delta=other.p.clone().sub(self.p),forward=delta.dot(self.t),lateral=Math.abs(delta.x*self.t.z-delta.z*self.t.x);if(self.t.dot(other.t)>.45&&forward>0&&lateral<self.halfWidth+other.halfWidth+.15)allowed=Math.min(allowed,Math.max(0,forward-self.halfLength-other.halfLength-.8));const next=self.p.clone().addScaledVector(self.t,allowed);if(roadEnvelopesOverlap(self,other,next)){const separating=next.distanceToSquared(other.p)>self.p.distanceToSquared(other.p)+.000001;if(!separating)allowed=0;}}return allowed;}
+function safeRoadStep(owner,step){if(!roadTrafficReady||step<=0)return step;const actors=trafficSnapshot??(trafficSnapshot=roadTrafficActors()),self=actors.find(a=>a.owner===owner);if(!self)return step;reserveRoadJunctions(actors);let allowed=step;for(const junction of roadJunctions){if(!junction.owner||junction.owner===owner)continue;const dx=junction.x-self.p.x,dz=junction.z-self.p.z,distance=Math.hypot(dx,dz);if(junctionApproach(self,junction)&&distance<12)allowed=Math.min(allowed,Math.max(0,distance-4.5-self.halfLength));}for(const other of actors){if(other===self||self.p.distanceToSquared(other.p)>144)continue;const delta=other.p.clone().sub(self.p),forward=delta.dot(self.t),lateral=Math.abs(delta.x*self.t.z-delta.z*self.t.x);if(self.t.dot(other.t)>.45&&forward>0&&lateral<self.halfWidth+other.halfWidth+.15)allowed=Math.min(allowed,Math.max(0,forward-self.halfLength-other.halfLength-(self.owner.fuelLeft!==undefined ? .8 : 3.4)));const next=self.p.clone().addScaledVector(self.t,allowed);if(roadEnvelopesOverlap(self,other,next)){const separating=next.distanceToSquared(other.p)>self.p.distanceToSquared(other.p)+.000001;if(!separating)allowed=0;}}return allowed;}
+// Restore spacing gradually after a junction. Compare both neighbours by
+// distance along the route so traffic on the other side of a bend is ignored.
+function cruisingSpeed(v,fleet){
+ const length=v.route.getLength();
+ let ahead=length,behind=length,count=1;
+ for(const other of fleet){
+  if(v===other||v.route!==other.route)continue;
+  const d=(other.distance-v.distance+length)%length;
+  ahead=Math.min(ahead,d);behind=Math.min(behind,length-d);count++;
+ }
+ return v.baseSpeed*(1+THREE.MathUtils.clamp((ahead-behind)*count/length*.40,-.20,.16));
+}
 function updateTraffic(dt){trafficSnapshot=null;roadTrafficClock+=dt;
  const minGap=2.8,steps=new Map();
- for(const c of cars){const route=c.route,length=route.getLength();let gap=length,front=null;for(const other of cars){if(other===c||other.route!==route)continue;const d=(other.distance-c.distance+length)%length;if(d<gap){gap=d;front=other;}}c.trafficGap=gap;c.speed=THREE.MathUtils.lerp(c.speed,c.baseSpeed,Math.min(1,dt));if(front&&gap<6)front.speed=Math.min(1.7,Math.max(front.speed,c.speed+.3));let step=Math.max(0,Math.min(c.speed*dt,gap-minGap));
+ for(const c of cars){const route=c.route,length=route.getLength();let gap=length;for(const other of cars){if(other===c||other.route!==route)continue;const d=(other.distance-c.distance+length)%length;gap=Math.min(gap,d);}c.trafficGap=gap;c.speed=THREE.MathUtils.lerp(c.speed,cruisingSpeed(c,cars),Math.min(1,dt));let step=Math.max(0,Math.min(c.speed*dt,gap-minGap));
 c.motionSpeed=THREE.MathUtils.damp(c.motionSpeed??c.baseSpeed,dt>0?step/dt:0,2.5,dt);const safeStep=safeRoadStep(c,Math.min(step,c.motionSpeed*dt));if(dt>0)c.motionSpeed=safeStep/dt;steps.set(c,safeStep);}
  for(const c of cars){const route=c.route,length=route.getLength();c.distance=(c.distance+steps.get(c))%length;const p=route.getPointAt(c.distance/length),t=drivingDirection(route,c.distance,1);c.group.position.set(p.x,0,p.z+roadShift(p.x));smoothVehicleYaw(c.group,Math.atan2(-(t.z+roadShiftSlope(p.x)*t.x),t.x),dt);c.group.rotation.z=THREE.MathUtils.damp(c.group.rotation.z,Math.atan(bridgeSlope(p.x)*t.x),9,dt);groundMovingCar(c.group);}
 }
@@ -480,14 +495,14 @@ function officeBoundary(x0,z0,x1,z1){
  const count=Math.ceil(span/4.35);
  for(let j=x0===18.92?1:0;j<count;j++){
    const px=x0+(x1-x0)*j/count,pz=z0+(z1-z0)*j/count;
-   box(.214,1.011,.214,'#f6fcff',px,.4,pz,officeWall);
+   boundaryPost(.214,1.011,.214,'#f6fcff',px,.4,pz,officeWall);
    box(.247,.052,.247,'#b7d4df',px,.9315,pz,officeWall);
  }
 }
 const perimeter=[[18.92,5.35],[28.16,5.35],[28.16,23.97],[8.64,23.97],[8.64,5.35],[16.48,5.35]];
 for(let i=1;i<perimeter.length;i++)officeBoundary(...perimeter[i-1],...perimeter[i]);
 for(const x of [16.48,18.92]){
- box(.24,1.23,.24,'#f6fcff',x,.523,5.35,officeWall);
+ boundaryPost(.24,1.23,.24,'#f6fcff',x,.523,5.35,officeWall);
  box(.27,.066,.27,'#7b71e6',x,1.172,5.35,officeWall);
 }
 // Partition the union of road rectangles so each junction has a single asphalt surface.
@@ -614,7 +629,7 @@ if (detailedPlant) {
 function compoundWall(w,d,x,z){boundaryBox(w,.92,d,'#eff8fb',x,.68,z,hydrogen);box(w+.04,.08,d+.04,'#ff718a',x,1.18,z,hydrogen);}
 compoundWall(.2,22.98,30.5,-11.49);compoundWall(.2,22.98,55.85,-11.49);compoundWall(25.35,.2,43.175,-22.98);
 compoundWall(6,.2,33.5,0);compoundWall(15.35,.2,48.175,0);
-for(const x of[36.5,40.5]){box(.4,1.4,.4,'#f8faff',x,.9,0,hydrogen);box(.46,.12,.46,'#bbdce9',x,1.65,0,hydrogen);}
+for(const x of[36.5,40.5]){boundaryPost(.4,1.4,.4,'#f8faff',x,.9,0,hydrogen);box(.46,.12,.46,'#bbdce9',x,1.65,0,hydrogen);}
 box(3.7,.025,2.1,'#c8dce6',38.5,.2,-.9,hydrogen);
 // Three parked, insulated liquid-hydrogen tankers inside the compound forecourt.
 const tankerMarking=industrialSign('LIQUID HYDROGEN\nLH₂ · CRYOGENIC',3.1,{maxHeight:.54,background:'#436776',ink:'#ffffff'});
@@ -669,7 +684,7 @@ const powerFeed=[[29.5,2.22,-12],[31,2.22,-12],[31,.12,-12],[31,.12,7],[33,.12,7
 function powerWall(w,d,x,z){boundaryBox(w,.95,d,'#eff8fb',x,.68,z,power);box(w+.04,.09,d+.04,'#ff718a',x,1.2,z,power);}
 powerWall(.2,18.55,31.5,15.725);powerWall(.2,18.55,56.85,15.725);powerWall(25.35,.2,44.175,25);
 powerWall(6.5,.2,34.75,6.45);powerWall(14.85,.2,49.425,6.45);
-for(const x of[38,42]){box(.4,1.35,.4,'#f8faff',x,.9,6.45,power);box(.46,.1,.46,'#bbdce9',x,1.63,6.45,power);}
+for(const x of[38,42]){boundaryPost(.4,1.35,.4,'#f8faff',x,.9,6.45,power);box(.46,.1,.46,'#bbdce9',x,1.63,6.45,power);}
 box(3.6,.025,2.2,'#cbdfe8',40,.19,7.15,power);
 const gateRamp=new THREE.BufferGeometry();
 gateRamp.setAttribute('position',new THREE.Float32BufferAttribute([38.2,-.029,4.69,41.8,-.029,4.69,38.2,.20,6.06,41.8,.20,6.06],3));
@@ -823,9 +838,9 @@ capturePipe([[44,.32,29.5],[44,.32,31],[46.2,.32,31],[46.2,.32,40.3],[49.6,.32,4
 capturePipe([[37,.32,40.6],[38,.32,40.6],[38,.32,31],[43,.32,31],[43,.32,29.5],[44,.32,29.5]]);
 capturePipe([[35.5,.32,35.5],[38,.32,35.5]]);
 capturePipe([[46.2,.32,35.5],[45.5,.32,35.5]]);capturePipe([[48,.32,29.5],[50.4,.32,29.5],[50.4,.32,29.2]]);
-function captureWall(w,d,x,z){boundaryBox(w,1.05,d,'#eef8fb',x,.69,z,carbonCapture);box(w+.04,.08,d+.04,'#c3deea',x,1.255,z,carbonCapture);}captureWall(.2,16,31.5,35.5);captureWall(25.35,.2,44.175,27.5);captureWall(8.7,.2,35.85,43.5);captureWall(13.05,.2,50.325,43.5);captureWall(.2,8.5,56.85,31.75);captureWall(.2,3.5,56.85,41.75);for(const z of[36,40])box(.4,1.5,.4,'#f8faff',56.85,.92,z,carbonCapture);
+function captureWall(w,d,x,z){boundaryBox(w,1.05,d,'#eef8fb',x,.69,z,carbonCapture);box(w+.04,.08,d+.04,'#c3deea',x,1.255,z,carbonCapture);}captureWall(.2,16,31.5,35.5);captureWall(25.35,.2,44.175,27.5);captureWall(8.7,.2,35.85,43.5);captureWall(13.05,.2,50.325,43.5);captureWall(.2,8.5,56.85,31.75);captureWall(.2,3.5,56.85,41.75);for(const z of[36,40])boundaryPost(.4,1.5,.4,'#f8faff',56.85,.92,z,carbonCapture);
 // South-facing front door and driveway connect directly to the coastal road.
-box(1.9,2.18,.07,'#e6f2f8',42,1.25,38.55,carbonCapture);box(1.55,2,.025,glass,42,1.25,38.605,carbonCapture);box(.035,.48,.035,'#6f9eb3',42.5,1.2,38.64,carbonCapture);for(const x of[40.2,43.8])box(.4,1.5,.4,'#f8faff',x,.92,43.5,carbonCapture);const captureFrontDrive=new THREE.BufferGeometry();captureFrontDrive.setAttribute('position',new THREE.Float32BufferAttribute([40.2,.17,43.8,43.8,.17,43.8,40.2,-.03,45.8,43.8,-.03,45.8],3));captureFrontDrive.setIndex([0,2,1,1,2,3]);captureFrontDrive.computeVertexNormals();part(captureFrontDrive,new THREE.MeshStandardMaterial({color:'#38445c',roughness:.85,side:THREE.DoubleSide}),0,0,0,carbonCapture);
+box(1.9,2.18,.07,'#e6f2f8',42,1.25,38.55,carbonCapture);box(1.55,2,.025,glass,42,1.25,38.605,carbonCapture);box(.035,.48,.035,'#6f9eb3',42.5,1.2,38.64,carbonCapture);for(const x of[40.2,43.8])boundaryPost(.4,1.5,.4,'#f8faff',x,.92,43.5,carbonCapture);const captureFrontDrive=new THREE.BufferGeometry();captureFrontDrive.setAttribute('position',new THREE.Float32BufferAttribute([40.2,.17,43.8,43.8,.17,43.8,40.2,-.03,45.8,43.8,-.03,45.8],3));captureFrontDrive.setIndex([0,2,1,1,2,3]);captureFrontDrive.computeVertexNormals();part(captureFrontDrive,new THREE.MeshStandardMaterial({color:'#38445c',roughness:.85,side:THREE.DoubleSide}),0,0,0,carbonCapture);
 const captureEastRamp=new THREE.BufferGeometry();
 captureEastRamp.setAttribute('position',new THREE.Float32BufferAttribute([
   57.15,.17,36.2, 57.15,.17,39.8, avenueWestEdge,-.03,36.2, avenueWestEdge,-.03,39.8
@@ -968,6 +983,7 @@ for(let x=-49;x<-20;x+=2.1){const dash=box(.8,.025,.075,'#ffffff',x,bridgeHeight
 // Both bridges use the same raised kerb, bevel and concrete fascia.
 const bridgeSeatHeight=.065,shoulderWidth=.72;
 const bridgeConcrete=new THREE.MeshStandardMaterial({color:'#d3dee4',roughness:.89});
+const bridgeWalk=bridgeConcrete.clone();
 const damSpan={name:'Dam bridge',start:-50,end:-20,halfWidth:1.9,depth:.30,surface:roadSurfaceHeight,center:x=>3+roadShift(x)};
 const coastalSpan={name:'Coastal bridge',start:-34,end:-9,halfWidth:1.7,depth:.24,surface:southBridgeSurface,center:()=>47.5};
 function bridgeShoulders({name,start,end,halfWidth,depth,surface,center}){
@@ -993,7 +1009,7 @@ function bridgeShoulders({name,start,end,halfWidth,depth,surface,center}){
   const shoulder=new THREE.BufferGeometry();
   shoulder.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   shoulder.setIndex(indices);shoulder.computeVertexNormals();
-  const slab=part(shoulder,bridgeConcrete,0,0,0);
+  const slab=part(shoulder,bridgeWalk,0,0,0);
   slab.name=name+' concrete shoulder';slab.castShadow=false;slab.receiveShadow=true;
   const steps=4*Math.round(span/1.55),railZ=x=>center(x)+sign*(outer-.14);
   const railPoint=x=>[x,surface(x)+.82,railZ(x)];
@@ -1033,9 +1049,10 @@ for(const x of[-43,-38,-29,-24]){
 const carRoute=new THREE.CurvePath();carRoute.add(new THREE.LineCurve3(new THREE.Vector3(-54,0,2.1),new THREE.Vector3(61,0,2.1)));
 const eastTurnPoints=[];for(let i=0;i<=24;i++){const angle=-Math.PI/2+i/24*Math.PI;eastTurnPoints.push(new THREE.Vector3(61+.9*Math.cos(angle),0,3+.9*Math.sin(angle)));}carRoute.add(new THREE.CatmullRomCurve3(eastTurnPoints));carRoute.add(new THREE.LineCurve3(new THREE.Vector3(61,0,3.9),new THREE.Vector3(-54,0,3.9)));
 const visibleWestTurn=[];for(let i=0;i<=32;i++){const angle=Math.PI/2+i/32*Math.PI;visibleWestTurn.push(new THREE.Vector3(-54+.9*Math.cos(angle),0,3+.9*Math.sin(angle)));}carRoute.add(new THREE.CatmullRomCurve3(visibleWestTurn));
-const verticalCarRoute=new THREE.CurvePath();verticalCarRoute.add(new THREE.LineCurve3(new THREE.Vector3(60.2,0,-53.5),new THREE.Vector3(60.2,0,46)));
-const southRoadTurn=[];for(let i=0;i<=24;i++){const a=Math.PI-i/24*Math.PI;southRoadTurn.push(new THREE.Vector3(61+.8*Math.cos(a),0,46+.8*Math.sin(a)));}verticalCarRoute.add(new THREE.CatmullRomCurve3(southRoadTurn));verticalCarRoute.add(new THREE.LineCurve3(new THREE.Vector3(61.8,0,46),new THREE.Vector3(61.8,0,-53.5)));
-const northRoadTurn=[];for(let i=0;i<=24;i++){const a=-i/24*Math.PI;northRoadTurn.push(new THREE.Vector3(61+.8*Math.cos(a),0,-53.5+.8*Math.sin(a)));}verticalCarRoute.add(new THREE.CatmullRomCurve3(northRoadTurn));
+// Leave the terminal stretch to the bus and drop-off car. Turn before their exit.
+const verticalCarRoute=new THREE.CurvePath();verticalCarRoute.add(new THREE.LineCurve3(new THREE.Vector3(60.2,0,-32.65),new THREE.Vector3(60.2,0,46)));
+const southRoadTurn=[];for(let i=0;i<=24;i++){const a=Math.PI-i/24*Math.PI;southRoadTurn.push(new THREE.Vector3(61+.8*Math.cos(a),0,46+.8*Math.sin(a)));}verticalCarRoute.add(new THREE.CatmullRomCurve3(southRoadTurn));verticalCarRoute.add(new THREE.LineCurve3(new THREE.Vector3(61.8,0,46),new THREE.Vector3(61.8,0,-32.65)));
+const northRoadTurn=[];for(let i=0;i<=24;i++){const a=-i/24*Math.PI;northRoadTurn.push(new THREE.Vector3(61+.8*Math.cos(a),0,-32.65+.8*Math.sin(a)));}verticalCarRoute.add(new THREE.CatmullRomCurve3(northRoadTurn));
 cars.forEach((c,i)=>{c.route=i<3?carRoute:verticalCarRoute;c.distance=c.route.getLength()*(i<3?[.08,.35,.7][i]:i===3?.09:.61);});
 await bootStep(63,'Shaping the mountain valley and river');
 // North-road hydrogen refuelling station, separate from the production compounds.
@@ -1161,12 +1178,12 @@ const refuellingBoundary=new THREE.Group();scene.add(refuellingBoundary);
 function refuellingWall(w,d,x,z){boundaryBox(w,.9,d,'#eff8fb',x,.65,z,refuellingBoundary);box(w+.04,.08,d+.04,'#ff718a',x,1.14,z,refuellingBoundary);}
 refuellingWall(.18,25,36.5,-39);refuellingWall(19,.18,46,-51.5);refuellingWall(19,.18,46,-26.5);
 refuellingWall(.18,3.4,55.5,-49.8);refuellingWall(.18,9.8,55.5,-39);refuellingWall(.18,3.4,55.5,-28.2);
-for(const z of[-48.1,-43.9,-34.1,-29.9]){box(.35,1.3,.35,'#f8faff',55.5,.85,z,refuellingBoundary);box(.4,.1,.4,'#acd5e5',55.5,1.55,z,refuellingBoundary);}
+for(const z of[-48.1,-43.9,-34.1,-29.9]){boundaryPost(.35,1.3,.35,'#f8faff',55.5,.85,z,refuellingBoundary);box(.4,.1,.4,'#acd5e5',55.5,1.55,z,refuellingBoundary);}
 for(const child of refuellingBoundary.children){child.position.copy(fuelPoint(child.position.x,child.position.y,child.position.z));child.rotation.y-=Math.PI/2;}refuel.attach(refuellingBoundary);
 const stationWallLines={west:62.85,east:97.65};
 // East perimeter wall behind the continuous tree verge; the rail district can extend beyond it.
 const eastBoundary=new THREE.Group();eastBoundary.position.x=2.55;scene.add(eastBoundary);for(const [lo,hi]of[[northDistrictEdge,-5.7],[-5.7,-4.75],[-.25,.7],[.7,28.5],[33.5,45.4]]){const x=stationWallLines.west;boundaryBox(.24,1.65,hi-lo,'#eef7fa',x,.72,(lo+hi)/2,eastBoundary);box(.3,.12,hi-lo,'#c4dfe9',x,1.605,(lo+hi)/2,eastBoundary);}for(const z of[-5.7,.7]){boundaryBox(.6,1.65,.24,'#eef7fa',stationWallLines.west,.72,z,eastBoundary);box(.65,.12,.3,'#c4dfe9',stationWallLines.west,1.605,z,eastBoundary);}
-for(let z=northDistrictEdge+.25;z<=45.4;z+=5){if(z>-5.9&&z<.9||z>27&&z<35)continue;box(.42,1.9,.42,'#f7fcff',stationWallLines.west,.84,z,eastBoundary);box(.48,.1,.48,'#bbd9e7',stationWallLines.west,1.84,z,eastBoundary);}
+for(let z=northDistrictEdge+.25;z<=45.4;z+=5){if(z>-5.9&&z<.9||z>27&&z<35)continue;boundaryPost(.42,1.9,.42,'#f7fcff',stationWallLines.west,.84,z,eastBoundary);box(.48,.1,.48,'#bbd9e7',stationWallLines.west,1.84,z,eastBoundary);}
 await bootStep(68,'Building transport and refueling');
 // Grand South-facing terminal: the hall closes the South end and tracks begin behind it.
 const rail=groups.rail;rail.position.x=2.55;box(34.8,.2,43,'#f5fbfe',80.25,.03,23.5,rail);pavedBox(34.2,.025,42.4,'#dfedf3',80.25,.145,23.5,rail);
@@ -1333,7 +1350,7 @@ function stationBallast(){
 const trackBallast=stationBallast();trackBallast.name='Railway ballast';
 // Shared contact dimensions for both platforms and all rolling stock.
 const trackHalfGauge=1.02,sleeperY=.209,sleeperHeight=.074,railBaseY=sleeperY+sleeperHeight/2,railHeadY=railBaseY+.14,wheelY=.36,wheelR=.28,freightRideY=railHeadY-wheelY+wheelR;
-const stationTrackBeds=[];for(const x of[75.5,81.5]){const bed=box(3.4,.16,25-northDistrictEdge,trackBallast,x,.094,(25+northDistrictEdge)/2,rail);bed.name='Train track ballast bed';stationTrackBeds.push(bed);for(let z=northDistrictEdge+.12;z<24.5;z+=.85)box(2.7,sleeperHeight,.19,'#776e68',x,sleeperY,z,rail);
+const stationTrackBeds=[];for(const x of[75.5,81.5]){const bed=box(3.4,.16,25-northDistrictEdge,trackBallast,x,.094,(25+northDistrictEdge)/2,rail);bed.name='Train track ballast bed';stationTrackBeds.push(bed);for(let z=northDistrictEdge+.12;z<24.5;z+=.85)box(2.7,sleeperHeight,.19,'#776e68',x,sleeperY,z,rail).userData.sleeper=true;
  for(const sign of[-1,1]){
   const rx=x+sign*trackHalfGauge;
   let y=railBaseY;
@@ -1379,6 +1396,16 @@ escalatorGlassMaterial.emissiveIntensity=.075;escalatorGlassMaterial.clearcoatRo
 escalatorGlassMaterial.side=THREE.FrontSide;
 const escalatorHandrailMaterial=new THREE.MeshStandardMaterial({color:'#202c33',roughness:.63,metalness:.02}),escalatorTrimMaterial=new THREE.MeshStandardMaterial({color:'#b7cbd5',roughness:.3,metalness:.65});
 function escalatorElevation(u,base){return base+escalatorRise*THREE.MathUtils.clamp((u-stationEscalatorLanding)/(stationEscalatorRun-2*stationEscalatorLanding),0,1);}
+const stationPathLED=new THREE.MeshStandardMaterial({name:'Station opal path lighting',color:'#d8edf3',metalness:.18,roughness:.32,emissive:'#bafaff',emissiveIntensity:0,toneMapped:false});
+const skirtGlow=new THREE.MeshStandardMaterial({name:'Escalator lower edge wash',color:'#a8c0cf',roughness:.55,emissive:'#79e5fb',emissiveIntensity:0});
+{
+ const surface=document.createElement('canvas');surface.width=4;surface.height=128;
+ const c=surface.getContext('2d'),g=c.createLinearGradient(0,128,0,0);
+ for(const [t,shade] of [[0,108],[.11,242],[.26,116],[.55,57],[.86,74],[1,124]])g.addColorStop(t,'rgb('+[shade,shade,shade]+')');
+ c.fillStyle=g;c.fillRect(0,0,4,128);
+ skirtGlow.emissiveMap=new THREE.CanvasTexture(surface);skirtGlow.emissiveMap.colorSpace=THREE.SRGBColorSpace;
+}
+escalatorMaterial.emissive.set('#7accdf');escalatorMaterial.emissiveIntensity=0;
 function freshEscalator(assembly,base){
  const R=stationEscalatorRun,L=stationEscalatorLanding,top=footbridgeDeckHeight,r=.38,k=.5522847498,noseLo=-.18,noseHi=R+.18;
  const outline=new THREE.Shape();outline.moveTo(0,base-.32);outline.lineTo(R,base-.32);outline.lineTo(R,top-.17);outline.lineTo(R-L,top-.17);outline.lineTo(L,base-.17);outline.lineTo(0,base-.17);outline.closePath();
@@ -1398,6 +1425,10 @@ function freshEscalator(assembly,base){
   cubic(belt,v(noseLo,lowY-r),v(noseLo-k*r,lowY-r),v(noseLo-r,lowY-k*r),v(noseLo-r,lowY));cubic(belt,v(noseLo-r,lowY),v(noseLo-r,lowY+k*r),v(noseLo-k*r,lowY+r),v(noseLo,base+level));
   const rubber=new THREE.Mesh(sweep(belt,.056,.026,true),escalatorHandrailMaterial);rubber.position.x=rx;rubber.name='Fresh reference-profile escalator handrest';Object.assign(rubber.userData,{escalatorHandrail:true,closedReturn:true,returnInsideSkirt:true,freshPhysicalModel:true,inclineDegrees:30,landingLength:L});assembly.add(rubber);
   const trim=new THREE.Mesh(sweep(topPath,.06,.012,false),escalatorTrimMaterial);trim.position.set(rx,-.025,0);trim.name='Handrest underside support trim';assembly.add(trim);
+  // Recess a continuous light below each stationary trim and along the bottom casing.
+  const strip=new THREE.TubeGeometry(topPath,52,.017,6,false);
+  part(strip,stationPathLED,rx+side*.019,-.054,0,assembly).name='Escalator handrail light';
+  part(strip,stationPathLED,side*.341,-1.266,0,assembly).name='Escalator underlight';
   // Explicit watertight strips avoid long polygon diagonals and follow both
   // landing levels, the incline and the rounded handrail noses exactly.
   const glassRadius=r-.026,sections=[],bottomOffset=level-r-glassRadius;
@@ -1420,7 +1451,13 @@ function freshEscalator(assembly,base){
   glassGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(panelUV,2));
   glassGeometry.setIndex(indices);glassGeometry.computeVertexNormals();glassGeometry.computeBoundingSphere();
   const glass=new THREE.Mesh(glassGeometry,escalatorGlassMaterial);glass.position.x=rx;glass.name='Continuous fitted escalator glass';Object.assign(glass.userData,{escalatorGlass:true,continuousGlassStrip:true,glassSections:sections});assembly.add(glass);
-  const skirtShape=new THREE.Shape();skirtShape.moveTo(noseLo-.40,base-.34);skirtShape.lineTo(L,base-.34);skirtShape.lineTo(R-L,top-.34);skirtShape.lineTo(noseHi+.40,top-.34);skirtShape.lineTo(noseHi+.40,top+.30);skirtShape.lineTo(R-L,top+.30);skirtShape.lineTo(L,base+.30);skirtShape.lineTo(noseLo-.40,base+.30);skirtShape.closePath();const skirtGeometry=new THREE.ExtrudeGeometry(skirtShape,{depth:.095,bevelEnabled:false,steps:1});skirtGeometry.translate(0,0,-.0475);skirtGeometry.rotateY(-Math.PI/2);const skirt=new THREE.Mesh(skirtGeometry,material('#a8c0cf'));skirt.position.x=rx+side*.015;skirt.name='Fresh concealed belt-return casing';skirt.userData.escalatorSkirt=true;assembly.add(skirt);for(const [u,y]of[[noseLo-.12,base-.02],[noseHi+.12,top-.02]]){const cover=box(.18,.62,.56,'#a8c0cf',side*.25,y,u,assembly);cover.name='Escalator landing belt-return end housing';cover.userData.beltReturnEndHousing=true;}
+  const skirtShape=new THREE.Shape();skirtShape.moveTo(noseLo-.40,base-.34);skirtShape.lineTo(L,base-.34);skirtShape.lineTo(R-L,top-.34);skirtShape.lineTo(noseHi+.40,top-.34);skirtShape.lineTo(noseHi+.40,top+.30);skirtShape.lineTo(R-L,top+.30);skirtShape.lineTo(L,base+.30);skirtShape.lineTo(noseLo-.40,base+.30);skirtShape.closePath();const skirtGeometry=new THREE.ExtrudeGeometry(skirtShape,{depth:.095,bevelEnabled:false,steps:1});skirtGeometry.translate(0,0,-.0475);skirtGeometry.rotateY(-Math.PI/2);
+  const skirtPos=skirtGeometry.attributes.position;
+  for(let n=0;n<skirtPos.count;n++){
+   const z=skirtPos.getZ(n),height=skirtPos.getY(n)-escalatorElevation(z,base);
+   skirtGeometry.attributes.uv.setXY(n,.5,(height+.34)/.64);
+  }
+  const skirt=new THREE.Mesh(skirtGeometry,skirtGlow);skirt.position.x=rx+side*.015;skirt.name='Fresh concealed belt-return casing';skirt.userData.escalatorSkirt=true;assembly.add(skirt);for(const [u,y]of[[noseLo-.12,base-.02],[noseHi+.12,top-.02]]){const cover=box(.18,.62,.56,'#a8c0cf',side*.25,y,u,assembly);cover.name='Escalator landing belt-return end housing';cover.userData.beltReturnEndHousing=true;}
  }
  for(const [u,height,upper]of[[.15,base,false],[R-.15,top+.006,true]]){const landing=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.9),escalatorTrimMaterial);landing.position.set(0,height-.0175,u);landing.name='Flush escalator comb landing';landing.userData.walkwayJoint=true;landing.userData.upperLanding=upper;assembly.add(landing);const support=box(.52,.18,.4,'#e5f1f7',0,height-.125,upper?R+.1:-.1,assembly);support.name='Closed escalator landing floor joint';support.userData.upperLanding=upper;}
  const treads=new THREE.InstancedMesh(new THREE.BoxGeometry(.48,.15,.21),escalatorMaterial,28);treads.name='Fresh escalator moving steps';treads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);treads.frustumCulled=false;assembly.add(treads);return treads;
@@ -1436,7 +1473,7 @@ const canopyX0=70.35,canopyX1=88.8,canopyZ0=8-stationBridgeWidth/2,canopyZ1=8+st
 function bridgeCanopyPoint(u,v){return new THREE.Vector3(THREE.MathUtils.lerp(canopyX0,canopyX1,u),canopyEave+.72*Math.sin(Math.PI*v)-.12*Math.sin(Math.PI*u),THREE.MathUtils.lerp(canopyZ0,canopyZ1,v));}
 const canopyVertices=[],canopyIndices=[],canopyU=192,canopyV=20;for(let i=0;i<=canopyU;i++)for(let j=0;j<=canopyV;j++){const p=bridgeCanopyPoint(i/canopyU,j/canopyV);const rib=Math.max(0,Math.cos(2*Math.PI*(i/canopyU*24+.5)));canopyVertices.push(p.x,p.y+.05*rib**6,p.z);if(i<canopyU&&j<canopyV){const n=i*(canopyV+1)+j;canopyIndices.push(n,n+1,n+canopyV+1,n+1,n+canopyV+2,n+canopyV+1);}}
 const canopyGeometry=new THREE.BufferGeometry();canopyGeometry.setAttribute('position',new THREE.Float32BufferAttribute(canopyVertices,3));canopyGeometry.setIndex(canopyIndices);canopyGeometry.computeVertexNormals();
-// A milky core diffuses daylight. The polished surface keeps soft reflections along the ribs.
+// The roof UVs follow the arc from one eave to the other.
 const canopyUV=[];
 for(let i=0;i<=canopyU;i++)for(let j=0;j<=canopyV;j++)canopyUV.push(i/canopyU,j/canopyV);
 canopyGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(canopyUV,2));
@@ -1454,11 +1491,52 @@ function frostedCanopy(){
  const map=new THREE.CanvasTexture(sheet);map.colorSpace=THREE.SRGBColorSpace;
  return new THREE.MeshPhysicalMaterial({name:'Glossy frosted aqua canopy',map,metalness:.03,roughness:.56,clearcoat:.82,clearcoatRoughness:.22,side:THREE.DoubleSide,transparent:true,opacity:.955,depthWrite:true,emissiveMap:map,emissive:'#27bda8'});
 }
-const membrane=part(canopyGeometry,frostedCanopy(),0,0,0,stationBridgeCanopy);
-membrane.material.opacity=.975;
-membrane.name='Translucent ribbed aqua bridge roof';membrane.castShadow=false;membrane.userData.bridgeOnly=true;
-for(const x of[70.65,76.5,82.5,88.5]){const u=(x-canopyX0)/(canopyX1-canopyX0);for(const v of[0,1]){const roof=bridgeCanopyPoint(u,v);beam([roof.x,footbridgeDeckHeight,roof.z],roof.toArray(),.04,'#b6cfdd',stationBridgeCanopy);}const points=Array.from({length:33},(_,i)=>bridgeCanopyPoint(u,i/32));part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),48,.028,8,false),material('#a5c1d1'),0,0,0,stationBridgeCanopy);}
-for(const v of[0,1]){const points=Array.from({length:49},(_,i)=>bridgeCanopyPoint(i/48,v));part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,.024,8,false),material('#6557f5'),0,0,0,stationBridgeCanopy);}
+// Diffused aluminum roof panels. Align each folded seam with its raised arch.
+const canopyArches=[70.65,76.5,82.5,88.5];
+function stationRoofTexture(lighting){
+ const sheet=document.createElement('canvas'),w=sheet.width=1536,h=sheet.height=448;
+ const c=sheet.getContext('2d');
+ if(lighting){
+  c.fillStyle='#161616';c.fillRect(0,0,w,h);
+  c.globalCompositeOperation='lighter';
+  function wash(x,y,dx,dy){
+   const g=c.createLinearGradient(x,y,x+dx,y+dy);
+   for(const [p,b] of [[0,230],[.085,159],[.26,84],[.58,28],[1,0]])g.addColorStop(p,'rgb('+[b,b,b]+')');
+   c.fillStyle=g;c.fillRect(dx<0?x+dx:x,dy<0?y+dy:y,Math.abs(dx)||w,Math.abs(dy)||h);
+  }
+  for(const x of canopyArches)for(const sign of[-1,1])wash((x-canopyX0)/(canopyX1-canopyX0)*w,0,sign*112,0);
+  wash(0,0,0,102);wash(0,h,0,-102);
+ }else{
+  const satin=c.createLinearGradient(0,0,0,h);
+  for(const [t,color] of [[0,'#6391ae'],[.14,'#97c2d1'],[.37,'#c3e0ee'],[.55,'#d8eaf6'],[.78,'#a8cddd'],[1,'#7298b9']])satin.addColorStop(t,color);
+  c.fillStyle=satin;c.fillRect(0,0,w,h);
+  for(let x=0;x<w;x++){
+   c.fillStyle='rgba(30,73,99,'+(.027+.018*Math.sin(x*141.8)+.008*Math.cos(x*57))+')';c.fillRect(x,0,1,h);
+  }
+  for(let x=32;x<w;x+=64){
+   c.fillStyle='rgba(47,71,103,.28)';c.fillRect(x-5,0,8,h);
+   c.fillStyle='#527b96';c.fillRect(x-2,0,4,h);
+   c.fillStyle='#e5f9ff';c.fillRect(x,0,2,h);
+   for(const y of [14,h-14]){c.fillStyle='#51748c';c.fillRect(x+7,y,3,3);}
+  }
+ }
+ const map=new THREE.CanvasTexture(sheet);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;return map;
+}
+const roofSkin=new THREE.MeshStandardMaterial({name:'Station standing seam ice blue aluminium',map:stationRoofTexture(false),metalness:.34,roughness:.46,side:THREE.DoubleSide,emissiveMap:stationRoofTexture(true),emissive:'#97eaff',emissiveIntensity:0});
+const membrane=part(canopyGeometry,roofSkin,0,0,0,stationBridgeCanopy);
+membrane.name='Arched standing seam bridge roof';membrane.castShadow=false;membrane.userData.bridgeOnly=true;
+for(const x of canopyArches){
+ const u=(x-canopyX0)/(canopyX1-canopyX0);
+ for(const v of[0,1]){const roof=bridgeCanopyPoint(u,v);beam([roof.x,footbridgeDeckHeight,roof.z],roof.toArray(),.04,'#b6cfdd',stationBridgeCanopy);}
+ const points=Array.from({length:33},(_,i)=>bridgeCanopyPoint(u,i/32));
+ const arch=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),40,.037,8,false);
+ part(arch,stationPathLED,0,.052,0,stationBridgeCanopy).name='Bridge crown light';
+ part(arch,stationPathLED,0,-.045,0,stationBridgeCanopy).name='Bridge soffit light';
+}
+for(const v of[0,1]){
+ const points=Array.from({length:49},(_,i)=>bridgeCanopyPoint(i/48,v));
+ part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,.041,8,false),stationPathLED,0,.012,(v-.5)*.074,stationBridgeCanopy).name='Canopy edge light';
+}
 function updateStationEscalators(dt){escalatorClock+=Math.max(0,dt)*.5;for(const lift of stationEscalators){const count=lift.treads.count;for(let i=0;i<count;i++){const phase=((i+escalatorClock)%count)/count,t=lift.direction>0?phase:1-phase,u=lift.run*t;// Treads pass below stationary comb plates instead of sharing their surface.
 const combOverlap=u<.705||u>lift.run-.705;escalatorMatrix.makeTranslation(0,escalatorElevation(u,lift.base)-.075-(combOverlap?.025:0),u);lift.treads.setMatrixAt(i,escalatorMatrix);}lift.treads.instanceMatrix.needsUpdate=true;}}updateStationEscalators(0);
 // Open entry/exit portals at the two compound edges, aligned with the turned approaches.
@@ -1668,13 +1746,34 @@ function buildFreightEngine(){
  }
 }
 buildFreightEngine();
+// The train clones its own materials for the northern clipping transition.
+const fanSatin=new THREE.MeshStandardMaterial({name:'Brushed locomotive aluminium',color:'#eff6fc',map:finishMap,roughnessMap:brushedRoughness,roughness:.36,metalness:.68,emissiveMap:finishMap,emissive:'#c4dfef',emissiveIntensity:.06});
+function turnedEndFinish(){
+ const canvas=document.createElement('canvas'),n=canvas.width=canvas.height=384;
+ const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(n,n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const dx=x+.5-n/2,dy=y+.5-n/2,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+  const polish=215+Math.min(r/12,1)*(19*Math.cos(2*a-.86)+10*Math.sin(4*a+.27))+6*Math.sin(r*2.23)+3*Math.cos(r*.88);
+  pixels.data.set([polish-5,polish+2,polish+7,255],(y*n+x)*4);
+ }
+ ctx.putImageData(pixels,0,0);
+ const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ return new THREE.MeshStandardMaterial({name:'Spun brushed rail tanker end',map,metalness:.72,roughness:.34,emissive:'#c5d9ee',emissiveMap:map,emissiveIntensity:.04});
+}
+const railCap=turnedEndFinish(),endDome=new THREE.SphereGeometry(.78,40,18,0,Math.PI*2,0,Math.PI/2);
+endDome.rotateX(Math.PI/2);
+for(let i=0;i<endDome.attributes.position.count;i++){
+ const p=endDome.attributes.position;
+ endDome.attributes.uv.setXY(i,.5+p.getX(i)/1.56,.5+p.getY(i)/1.56);
+}
 for(const [i,z] of [-2.20,-1.41,-.62,.17].entries()){
- const housing=part(new THREE.CylinderGeometry(.346,.35,.105,40),fanSteel,0,1.9725,engineZ+z,stationTrain);
+ const housing=part(new THREE.CylinderGeometry(.346,.35,.105,40),fanSatin,0,1.9725,engineZ+z,stationTrain);
  housing.name='Locomotive fan housing';
  cyl(.306,.018,'#26304a',0,2.034,engineZ+z,stationTrain);
- part(new THREE.TorusGeometry(.314,.034,10,40),rotorAluminium,0,2.064,engineZ+z,stationTrain).rotation.x=Math.PI/2;
+ part(new THREE.TorusGeometry(.314,.034,10,40),fanSatin,0,2.064,engineZ+z,stationTrain).rotation.x=Math.PI/2;
  const mount=new THREE.Group();mount.rotation.x=-Math.PI/2;mount.position.set(0,2.067,engineZ+z);stationTrain.add(mount);
  const rotor=captureFans[0].clone(true);rotor.position.set(0,0,0);rotor.scale.setScalar(.46);
+ rotor.traverse(o=>{if(o.isMesh)o.material=fanSatin;});
  rotor.name='Locomotive exhaust rotor';rotor.rotation.z=i*.39;
  rotor.userData.locomotiveFan=true;rotor.userData.rotationSpeed=2.35+.17*i;mount.add(rotor);
 }
@@ -1684,7 +1783,7 @@ const rearLocomotive=frontLocomotive.clone(true);rearLocomotive.rotation.y=Math.
 const railMarking=industrialSign('Liquid LH2 Cryogenic',3.1,{maxHeight:.54,background:'#403787',ink:'#f8faff'});
 const hydrogenRailTanks=[];
 const handwheelMetal=new THREE.MeshStandardMaterial({name:'Tanker hatch stainless steel',color:'#a4b6c5',metalness:.8,roughness:.275,envMapIntensity:1.1});
-for(let i=0;i<5;i++){const z=17-i*7;box(1.9,.2,5.8,'#5a6181',0,.5,z,stationTrain);const tank=cyl(.78,4.6,storageSilver,0,1.42,z,stationTrain);tank.rotation.x=Math.PI/2;for(const dz of[-2.3,2.3]){const end=part(new THREE.SphereGeometry(.78,20,12),steelTankLid,0,1.42,z+dz,stationTrain);end.scale.z=.28;}for(const dz of[-1.8,1.8]){const band=cyl(.795,.12,'#55e8cf',0,1.42,z+dz,stationTrain);band.rotation.x=Math.PI/2;tankLightRing(stationTrain,.805,1.42,z+dz);}cyl(.16,.2,'#a9b4bf',0,2.26,z,stationTrain);cyl(.34,.085,'#bec7d4',0,2.39,z,stationTrain);
+for(let i=0;i<5;i++){const z=17-i*7;box(1.9,.2,5.8,'#5a6181',0,.5,z,stationTrain);const tank=cyl(.78,4.6,storageSilver,0,1.42,z,stationTrain);tank.rotation.x=Math.PI/2;for(const dz of[-2.3,2.3]){const end=part(endDome,railCap,0,1.42,z+dz,stationTrain);end.scale.z=.28;if(dz<0)end.rotation.y=Math.PI;}for(const dz of[-1.8,1.8]){const band=cyl(.795,.12,'#55e8cf',0,1.42,z+dz,stationTrain);band.rotation.x=Math.PI/2;tankLightRing(stationTrain,.805,1.42,z+dz);}cyl(.16,.2,handwheelMetal,0,2.26,z,stationTrain);cyl(.34,.085,fanSatin,0,2.39,z,stationTrain);
 cyl(.045,.13,handwheelMetal,0,2.49,z,stationTrain);
 cyl(.066,.058,handwheelMetal,0,2.565,z,stationTrain);
 const handwheel=part(new THREE.TorusGeometry(.24,.03,12,48),handwheelMetal,0,2.56,z,stationTrain);
@@ -1816,7 +1915,7 @@ const stationSideBenches=[];for(const x of[69.5,87.8]){const bench=new THREE.Gro
 // Outer closure for the rail district, with a secondary East gateway.
 const railBoundary=new THREE.Group();rail.add(railBoundary);
 for(const [lo,hi] of[[northDistrictEdge,-4.75],[-.25,28.5],[33.5,45.4]]){boundaryBox(.22,1.65,hi-lo,'#eef7fa',stationWallLines.east,.72,(lo+hi)/2,railBoundary);box(.28,.12,hi-lo,'#c4dfe9',stationWallLines.east,1.605,(lo+hi)/2,railBoundary);}
-for(const [lo,hi] of[[stationWallLines.west,67.7],[71.3,76.5],[80.5,87.2],[90.8,stationWallLines.east]]){boundaryBox(hi-lo,1.65,.22,'#eef7fa',(lo+hi)/2,.72,45.4,railBoundary);box(hi-lo,.12,.28,'#c4dfe9',(lo+hi)/2,1.605,45.4,railBoundary);}for(const x of[67.7,71.3,76.5,80.5,87.2,90.8])box(.5,2,.5,'#f8faff',x,.9,45.4,railBoundary);for(let z=northDistrictEdge+.25;z<=45;z+=5){if(z>-5&&z<0||z>27&&z<35)continue;box(.4,1.9,.4,'#f7fcff',stationWallLines.east,.84,z,railBoundary);}for(const z of[28.5,33.5])box(.5,2,.5,'#f8faff',stationWallLines.east,.9,z,railBoundary);
+for(const [lo,hi] of[[stationWallLines.west,67.7],[71.3,76.5],[80.5,87.2],[90.8,stationWallLines.east]]){boundaryBox(hi-lo,1.65,.22,'#eef7fa',(lo+hi)/2,.72,45.4,railBoundary);box(hi-lo,.12,.28,'#c4dfe9',(lo+hi)/2,1.605,45.4,railBoundary);}for(const x of[67.7,71.3,76.5,80.5,87.2,90.8])boundaryPost(.5,2,.5,'#f8faff',x,.9,45.4,railBoundary);for(let z=northDistrictEdge+.25;z<=45;z+=5){if(z>-5&&z<0||z>27&&z<35)continue;boundaryPost(.4,1.9,.4,'#f7fcff',stationWallLines.east,.84,z,railBoundary);}for(const z of[28.5,33.5])boundaryPost(.5,2,.5,'#f8faff',stationWallLines.east,.9,z,railBoundary);
 // A tree-lined road runs beyond the new East compound wall.
 // The east avenue stops at the through road. Only the coastal deck spans this T-junction.
 const eastAvenue=box(3.4,.08,coastalNorthEdge-northDistrictEdge,'#38445c',104.5,-.07,(coastalNorthEdge+northDistrictEdge)/2);
@@ -2504,7 +2603,7 @@ function factoryCompound(parent,z,west=102.85){
  const eastStart=edgeLot?northDistrictEdge:north-1;
  box(1.8,.04,south+1-eastStart,'#85cd93',157,-.02,(eastStart+south+1)/2,parent);
  for(const pz of edgeLot?[south+1]:[north-1,south+1])box(52,.04,1.8,'#85cd93',131,-.02,pz,parent);
- for(const pz of[north,south])for(const x of[west,118.5,131,143.5,156])box(.35,1.65,.35,'#f8faff',x,.92,pz,parent);
+ for(const pz of[north,south])for(const x of[west,118.5,131,143.5,156])boundaryPost(.35,1.65,.35,'#f8faff',x,.92,pz,parent);
  for(let x=108.5;x<156;x+=5){if(!edgeLot)tree(x,north-.65,.72);tree(x,south+.65,.72);}
  for(let pz=north+2.5;pz<=south-2.5;pz+=5){tree(157,pz,.7);if(Math.abs(pz-z)>5)tree(104.9,pz,.7);}
 }
@@ -2525,7 +2624,7 @@ beam([115.8,h+1.59,z],[116+w+.2,h+1.59,z],.045,'#f0f9fc',parent);
 for(const side of[-1,1]){box(w,.15,.13,'#b9d0dc',buildingX,h+.14,z+side*(d/2+.05),parent);for(let x=118;x<116+w;x+=3.5)box(.1,h,.07,'#cbdce5',x,h/2+.15,z+side*(d/2+.045),parent);if(parent===groups.warehouse)continue;const skylight=box(w*.34,.045,1.05,'#badde9',buildingX+.5,factoryRoofHeight(z+side*d*.25,z,d,h)+.065,z+side*d*.25,parent);skylight.rotation.x=side*Math.atan(1.4/(d/2+.2));}
 // Three framed loading shutters face the West road.
 for(const pz of[z-d*.32,z,z+d*.32]){box(.09,3.45,3.3,'#c2d5df',115.92,1.875,pz,parent);const shutter=part(new THREE.PlaneGeometry(2.95,3.1),shutterMaterial,115.8,1.7,pz,parent);shutter.rotation.y=-Math.PI/2;shutter.name='Single surface loading shutter';for(const side of[-1,1])box(.16,3.55,.13,'#eef8fb',115.8,1.9,pz+side*1.66,parent);box(.22,.16,3.5,'#eaf5fa',115.75,3.67,pz,parent);box(1.6,.25,3.5,'#c8dce6',115.15,.275,pz,parent);for(const side of[-1,1])cyl(.06,.65,'#d0ba69',114.2,.5,pz+side*1.7,parent);}
-const facadeSign=westSign(parent,title,116,h-1.05,z,9);facadeSign.name='Uniform steel district facade sign';Object.assign(facadeSign.userData,{uniformIndustrialSign:true,width:9,height:1.5,naturalTextAspect:true});factoryCompound(parent,z,west);box(5.8,.06,6.8,'#38445c',109.1,.01,z);for(const q of[z-4,z+4])box(.4,1.6,.4,'#f7fcff',west,.85,q,parent);
+const facadeSign=westSign(parent,title,116,h-1.05,z,9);facadeSign.name='Uniform steel district facade sign';Object.assign(facadeSign.userData,{uniformIndustrialSign:true,width:9,height:1.5,naturalTextAspect:true});factoryCompound(parent,z,west);box(5.8,.06,6.8,'#38445c',109.1,.01,z);for(const q of[z-4,z+4])boundaryPost(.4,1.6,.4,'#f7fcff',west,.85,q,parent);
 // Loading apron: painted bay guides and compact palletised steel stock.
 for(const side of[-1,1]){const pz=z+side*d*.32;for(const edge of[-1,1])box(5.9,.015,.045,'#d3be72',111.1,.16,pz+edge*1.7,parent);const stackZ=z+side*(d/2+.9);box(2.5,.18,1.2,'#b9a07d',110.5,.25,stackZ,parent);for(let row=0;row<3;row++)for(let col=0;col<3;col++)box(.75,.4,1.1,'#d9c5a5',109.65+col*.82,.54+row*.42,stackZ,parent);for(const x of[109.5,111.4])box(.045,1.28,1.13,'#a9b9c0',x,.96,stackZ,parent);}}
 // Rotate the whole fan around its footprint. The rotor still spins on its own local axis.
@@ -2933,7 +3032,7 @@ const harbour=groups.harbour;const harbourGround=box(76,.7,23.5,'#c3d8df',38,-.2
 function harbourTree(x,z,size=.8){const first=scene.children.length;tree(x,z,size);for(const child of scene.children.slice(first)){child.position.y+=.23;harbour.add(child);}}
 for(const [lo,hi] of[[0,4.4],[11.6,68.4],[75.6,76]]){boundaryBox(hi-lo,1.35,.22,'#eef7fa',(lo+hi)/2,.86,51.1,harbour);box(hi-lo,.1,.3,'#c4dfe9',(lo+hi)/2,1.585,51.1,harbour);for(let x=lo+1.3;x<hi-1;x+=4.5){harbourTree(x,50.2,.72);}}
 for(const x of[0,76]){boundaryBox(.22,1.35,24.9,'#eef7fa',x,.86,63.55,harbour);}
-for(const x of[4.4,11.6,68.4,75.6])box(.45,1.8,.45,'#f8faff',x,1.1,51.1,harbour);
+for(const x of[4.4,11.6,68.4,75.6])boundaryPost(.45,1.8,.45,'#f8faff',x,1.1,51.1,harbour);
 // Illustrative ammonia-production hall, reactor skids and shore tank farm.
 const ammoniaEquipmentStart=harbour.children.length;
 masonryBox(16,5,10,architecturalWhite,23,2.7,76,harbour);roofBox(16.4,.2,10.4,'#7665ed',23,5.3,76,harbour);for(let x=16.5;x<31;x+=2.3)box(1.4,2,.025,glass,x,2.30,81.04,harbour);const ammoniaSign=industrialSign('AMMONIA · NH₃',10,{maxHeight:.88});mountedNameboard(ammoniaSign,harbour,23,4.33,81);
@@ -3066,8 +3165,24 @@ const stationVisitPoints=[[8,52],[8,72.8],[72,72.8],[72,47.5],[52.05,47.5],[48.0
 // Gentle approach ramps meet the drop-off road without floating wheels.
 for(const x of[72.05,91.55]){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([x-1.4,.205,45.8,x+1.4,.205,45.8,x-1.4,-.03,46.4,x+1.4,-.03,46.4],3));geo.setIndex([0,2,1,1,2,3]);geo.computeVertexNormals();geo.translate(-rail.position.x,0,0);part(geo,stationDropoffSurface.material,0,0,0,rail).castShadow=false;}
 function harbourDrivingSurface(p){if(p.z>=49.2)return THREE.MathUtils.lerp(-.03,.25,THREE.MathUtils.smoothstep(p.z,49.2,52.5));if(p.z<=45.8)return .205;if(p.z<46.4)return THREE.MathUtils.lerp(.205,-.03,(p.z-45.8)/.6);return -.03;}
-const harbourVehicles=[];for(let i=0;i<6;i++){const truck=i%3===2,g=truck?fuellingTruck.clone(true):cars[i%3].group.clone(true),route=truck?harbourTrafficRoute:harbourCarRoute;g.rotation.set(0,0,0);g.userData.steeringReady=false;harbour.add(g);let distance=route.getLength()*i/6;for(let attempt=0;attempt<60;attempt++){const p=route.getPointAt(distance/route.getLength());if(harbourVehicles.every(v=>{const q=v.route.getPointAt(v.distance/v.route.getLength());return p.distanceTo(q)>(truck||v.truck?6:3.5);}))break;distance=(distance+4)%route.getLength();}harbourVehicles.push({group:g,truck,route,distance,baseSpeed:1.15,motionSpeed:0,completedLaps:0});}
-function updateHarbourTraffic(dt){trafficSnapshot=null;for(const vehicle of harbourVehicles){const length=vehicle.route.getLength();let step=safeRoadStep(vehicle,vehicle.baseSpeed*dt);vehicle.motionSpeed=THREE.MathUtils.damp(vehicle.motionSpeed,dt>0?step/dt:vehicle.baseSpeed,3,dt);step=Math.min(step,vehicle.motionSpeed*dt);vehicle.distance+=step;if(vehicle.distance>=length){vehicle.distance%=length;vehicle.completedLaps++;}const p=vehicle.route.getPointAt(vehicle.distance/length),v=drivingDirection(vehicle.route,vehicle.distance,vehicle.truck?1.6:1);vehicle.group.position.set(p.x,harbourDrivingSurface(p)-(vehicle.truck?.0255:.06),p.z);smoothVehicleYaw(vehicle.group,vehicle.truck?Math.atan2(v.x,v.z):Math.atan2(-v.z,v.x),dt);vehicle.group.visible=true;}}
+// Two passenger cars use the eastern road beyond the port. Return through
+// the entrance lane to the station without turning a tanker in a narrow lane.
+const eastExcursion=[[8,52],[8,72.8],[72,72.8],[72,50],[72,46.74],[76,46.74],[118,46.74]];
+for(let i=1;i<=18;i++){
+ const a=Math.PI*i/18;
+ eastExcursion.push([118+.76*Math.sin(a),47.5-.76*Math.cos(a)]);
+}
+eastExcursion.push([82,48.26],[78,48.26],[73,47.5],...stationVisitPoints.slice(4).map(p=>[p.x,p.z]));
+const eastCoastRoute=smoothDrivingRoute(connectedPlantPath(eastExcursion,true,3.5));
+const harbourVehicles=[];
+for(let i=0;i<6;i++){
+ const truck=i%3===2,g=truck?fuellingTruck.clone(true):cars[i%3].group.clone(true);
+ const route=truck?harbourTrafficRoute:i%3===1?eastCoastRoute:harbourCarRoute;
+ g.rotation.set(0,0,0);g.userData.steeringReady=false;harbour.add(g);
+ const distance=route.getLength()*[.02,.47,.29,.52,.97,.79][i];
+ harbourVehicles.push({group:g,truck,route,distance,baseSpeed:1.23,motionSpeed:0,completedLaps:0});
+}
+function updateHarbourTraffic(dt){trafficSnapshot=null;for(const vehicle of harbourVehicles){const length=vehicle.route.getLength();let step=safeRoadStep(vehicle,cruisingSpeed(vehicle,harbourVehicles)*dt);vehicle.motionSpeed=THREE.MathUtils.damp(vehicle.motionSpeed,dt>0?step/dt:vehicle.baseSpeed,3,dt);step=Math.min(step,vehicle.motionSpeed*dt);vehicle.distance+=step;if(vehicle.distance>=length){vehicle.distance%=length;vehicle.completedLaps++;}const p=vehicle.route.getPointAt(vehicle.distance/length),v=drivingDirection(vehicle.route,vehicle.distance,vehicle.truck?1.6:1);vehicle.group.position.set(p.x,harbourDrivingSurface(p)-(vehicle.truck?.0255:.06),p.z);smoothVehicleYaw(vehicle.group,vehicle.truck?Math.atan2(v.x,v.z):Math.atan2(-v.z,v.x),dt);vehicle.group.visible=true;}}
 updateHarbourTraffic(0);
 // Two stationary tanker trucks at loading bays beside the ammonia hall.
 const harbourParkedTrucks=[];for(const x of[20,26]){box(3.1,.025,5.1,'#cadce4',x,.205,66.5,harbour);for(const dx of[-1.45,1.45])box(.06,.012,5,'#faffff',x+dx,.225,66.5,harbour);const truck=fuellingTruck.clone(true);truck.position.set(x,.2175-.0255,66.5);truck.rotation.set(0,Math.PI,0);harbour.add(truck);harbourParkedTrucks.push(truck);}
@@ -3371,8 +3486,26 @@ for(const source of smokeEmitters){await bootStep(73+smokeEmitters.indexOf(sourc
 function updateFactorySmoke(now){const time=now*.001;animateFlare(time);for(const source of smokeEmitters){source.parent.updateWorldMatrix(true,false);source.world.set(source.x,source.y,source.z);source.parent.localToWorld(source.world);}for(const smoke of factorySmoke){const age=(time*smoke.source.rate+smoke.phase)%1;if(smoke.lastAge===undefined||age<smoke.lastAge)smoke.origin.copy(smoke.source.world);smoke.lastAge=age;const leafProfile=Math.sin(Math.PI*age)**1.8,leafWidth=age<.5?.1+.9*leafProfile:leafProfile,scale=.5*smoke.source.size*smoke.sizeVariation*leafWidth,turbulence=Math.sin(Math.PI*age)**2;if((smoke.source.kind==='tug'||smoke.source.kind==='riverboat')&&age<.1)smoke.origin.copy(smoke.source.world);const swirlX=Math.sin(time*.85+smoke.seed*.7+age*7)*turbulence*.3,swirlZ=Math.cos(time*.67+smoke.seed*.9+age*8)*turbulence*.25;const lift=age;smoke.puff.position.copy(smoke.origin).add(new THREE.Vector3(lift*(.45+smokeRandom(smoke.seed)*.3)+swirlX,lift*smoke.source.rise*.55+Math.sin(time+smoke.seed)*turbulence*.3,lift*.2+swirlZ));smoke.puff.scale.setScalar(scale);smoke.puff.rotation.y=Math.sin(time*.3+smoke.seed)*age*.45;for(const lobe of smoke.lobes){const phase=time*(.65+smokeRandom(lobe.seed)*.4)+lobe.seed;const spread=.08+Math.sin(Math.PI*age)*.12;lobe.bubble.position.set(lobe.base.x+Math.sin(phase+age*8)*spread,lobe.base.y+Math.cos(phase*.8+age*5)*spread*.45,lobe.base.z+Math.cos(phase*.7+age*7)*spread);lobe.bubble.scale.setScalar(lobe.shape.x);lobe.bubble.updateMatrix();smoke.instances.setMatrixAt(smoke.lobes.indexOf(lobe),lobe.bubble.matrix);}smoke.instances.instanceMatrix.needsUpdate=true;smoke.material.opacity=((smoke.source.kind==='tug'||smoke.source.kind==='riverboat')?.32:.62)*(1-THREE.MathUtils.smoothstep(age,.75,1));smoke.puff.visible=scale>.005;}}// South coast -> West boundary -> mountain pass -> existing middle road beside the dam.
 const pass=groups.pass;const westernPassRoute=new THREE.CurvePath();westernPassRoute.add(new THREE.CatmullRomCurve3([[-42,47.5],[-70,47.5],[-82.5,47.5],[-89.57,44.57],[-92.5,37.5],[-92.5,28],[-88,21],[-80,18],[-73,16],[-69.5,14],[-67,11],[-64.5,7]].map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal'));westernPassRoute.add(new THREE.CubicBezierCurve3(new THREE.Vector3(-64.5,0,7),new THREE.Vector3(-61.75,0,2.6),new THREE.Vector3(-57,0,3+roadShift(-54)-3*roadShiftSlope(-54)),new THREE.Vector3(-54,0,3+roadShift(-54))));westernPassRoute.updateArcLengths();
 function westernPassSurface(point){const t=THREE.MathUtils.clamp((point.z-3.5)/22.5,0,1);const join=THREE.MathUtils.smoothstep(point.x,-64.5,-54);const westApproach=1-THREE.MathUtils.smoothstep(-point.x,84,90);return -.03+.005*join+2.2*Math.sin(Math.PI*t)**2*(1-join)*westApproach;}
-const passTop=[],passSides=[],passIndices=[],passSideIndices=[],passGreen=[];const passSamples=260;
-for(let i=0;i<=passSamples;i++){const t=i/passSamples,p=westernPassRoute.getPointAt(t),v=westernPassRoute.getTangentAt(t),side=new THREE.Vector3(-v.z,0,v.x).normalize(),y=westernPassSurface(p);for(const sign of[-1,1]){passTop.push(p.x+side.x*sign*1.7,y,p.z+side.z*sign*1.7);passSides.push(p.x+side.x*sign*2.1,-.105,p.z+side.z*sign*2.1,p.x+side.x*sign*1.7,y-.08,p.z+side.z*sign*1.7);passGreen.push(p.x+side.x*sign*2.0,y-.035,p.z+side.z*sign*2.0,p.x+side.x*sign*4,y-.035,p.z+side.z*sign*2.8);}if(i<passSamples){const a=i*2;passIndices.push(a,a+2,a+1,a+1,a+2,a+3);for(let j=0;j<2;j++){const b=i*4+j*2,c=b+4;passSideIndices.push(b,c,b+1,b+1,c,c+1);}}}
+const passTop=[],passSides=[],passIndices=[],passSideIndices=[],passSamples=260;
+for(let i=0;i<=passSamples;i++){
+ const t=i/passSamples,p=westernPassRoute.getPointAt(t),v=westernPassRoute.getTangentAt(t);
+ const side=new THREE.Vector3(-v.z,0,v.x).normalize(),y=westernPassSurface(p);
+ for(const sign of [-1,1]){
+  const x=p.x+side.x*sign*1.7,z=p.z+side.z*sign*1.7;
+  passTop.push(x,y,z);
+  // Embed the toe of the elevated bank below the terrain, never along its top.
+  passSides.push(p.x+side.x*sign*2.1,-.13,p.z+side.z*sign*2.1,x,y-.08,z);
+ }
+ if(!i)continue;
+ const a=(i-1)*2;
+ passIndices.push(a,a+2,a+1,a+1,a+2,a+3);
+ // At grade the old bank was entirely hidden except for a coplanar edge.
+ if(Math.max(passTop[a*3+1],y)-.08<=-.105)continue;
+ for(let j=0;j<2;j++){
+  const b=(i-1)*4+j*2,c=b+4;
+  passSideIndices.push(b,c,b+1,b+1,c,c+1);
+ }
+}
 function passMesh(vertices,indices,color){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();return part(geometry,new THREE.MeshStandardMaterial({color,roughness:.9,side:THREE.DoubleSide}),0,0,0,pass);}
 // Match the bridge approach exactly, including the terminal tangent.
 passTop.splice(passSamples*6,6,...approachVertices.slice(0,6));
@@ -3637,6 +3770,11 @@ const northRoadVehicles=[];
 for(let d=8;d<airportRoadRoute.getLength()-8;d+=12){const t=d/airportRoadRoute.getLength(),p=airportRoadRoute.getPointAt(t),v=airportRoadRoute.getTangentAt(t),side=new THREE.Vector3(-v.z,0,v.x).normalize(),sign=Math.floor(d/12)%2?1:-1;const inset=p.x>-50?2.28:2.05;streetLamp(p.x+side.x*sign*inset,p.z+side.z*sign*inset,p.x>-50?-.012:-.03,-side.x*sign,-side.z*sign,()=>-.03,(px,pz)=>1-THREE.MathUtils.smoothstep(Math.abs((px-p.x)*side.x+(pz-p.z)*side.z),1.35,1.75));}
 for(let d=7;d<airportRoadRoute.getLength()-10;d+=10){const p=airportRoadRoute.getPointAt(d/airportRoadRoute.getLength()),v=airportRoadRoute.getTangentAt(d/airportRoadRoute.getLength()),side=new THREE.Vector3(-v.z,0,v.x).normalize();for(const sign of[-1,1]){const x=p.x+side.x*sign*3.2,z=p.z+side.z*sign*3.2;if(x< -97||x>57.5||northwestPassPeaks.some(peak=>Math.hypot(x-peak.x,z-peak.z)<peak.r*1.12+.8))continue;tree(x,z,.62);}}
 
+// Face the two drop-off lanterns into the bus lane from the terminal sidewalk.
+for(const z of [-51.2,-38.5])streetLamp(50.15,z,.13,1,0,()=>-.03,
+ (x,z)=>(1-THREE.MathUtils.smoothstep(Math.abs(x-53.35),2.43,2.70))*
+         (1-THREE.MathUtils.smoothstep(Math.abs(z+44),9.7,10)),.92);
+
 // The two quay towers face the service lanes. Their light footprints sit
 // above the asphalt, which is raised above the surrounding concrete apron.
 const dockOptics=[],dockLens=new THREE.MeshStandardMaterial({color:'#f1f6ef',emissive:'#fff3d5',emissiveIntensity:0,toneMapped:false});
@@ -3662,6 +3800,22 @@ const dockGlowCtx=dockGlowCanvas.getContext('2d'),dockGradient=dockGlowCtx.creat
 for(const [t,a] of [[0,1],[.18,.63],[.43,.19],[1,0]])dockGradient.addColorStop(t,'rgba(255,242,202,'+a+')');
 dockGlowCtx.fillStyle=dockGradient;dockGlowCtx.fillRect(0,0,96,96);
 const dockHalo=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(dockGlowCanvas),opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,transparent:true});
+// Keep the glow attached to the painted bands, including on rotating blades.
+// The material is shared across the field and completely hidden in daylight.
+const windGlow=dockHalo.clone();
+windGlow.color.set('#ff386d');windGlow.toneMapped=false;
+function windHalo(parent,x,y,z,size){
+ const sprite=new THREE.Sprite(windGlow);
+ sprite.position.set(x,y,z);sprite.scale.set(size,size,1);sprite.renderOrder=4;
+ sprite.userData.outlineExcluded=true;parent.add(sprite);
+}
+for(const rotor of rotors){
+ windHalo(rotor.parent,0,.304+(rotor.position.y-.58)*.138,0,1.62);
+ for(let i=0;i<3;i++){
+  const angle=i*2*Math.PI/3;
+  windHalo(rotor,-.86*Math.sin(angle)-.04*Math.cos(angle),.86*Math.cos(angle)-.04*Math.sin(angle),.005,1.03);
+ }
+}
 function lightDockRoad(x,y,z,tx,tz,small=false){
  const top=new THREE.Vector3(x,y,z),target=new THREE.Vector3(tx,.25,tz),toward=top.clone().sub(target);
  const haze=new THREE.Mesh(new THREE.CylinderGeometry(small?.17:.34,small?2.52:3.92,toward.length(),40,1,true),dockHaze);
@@ -4027,7 +4181,7 @@ const bridgeJoints=[];for(const [x,z]of[[35.75,-53.5],[22.45,-53.5]]){const join
 const jetBridgeArm=new THREE.Group();boardingBridges.add(jetBridgeArm);box(1.12,.12,1,'#6557F5',0,1.02,0,jetBridgeArm);box(1.22,.13,1,'#F8FAFF',0,2.33,0,jetBridgeArm);for(const side of[-1,1])box(.04,1.16,1,'#55E8CF',side*.54,1.67,0,jetBridgeArm);const jetBridgeCab=new THREE.Group();boardingBridges.add(jetBridgeCab);box(1.25,.12,.55,'#6557F5',0,1.02,0,jetBridgeCab);box(1.32,.13,.65,'#F8FAFF',0,2.33,0,jetBridgeCab);for(const side of[-1,1])box(.07,1.2,.58,'#55E8CF',side*.6,1.67,0,jetBridgeCab);box(1.2,1.18,.075,'#18243A',0,1.67,.29,jetBridgeCab);box(.9,.95,.09,'#6557F5',0,1.65,.34,jetBridgeCab);cyl(.065,.85,'#bec7d0',0,.52,0,jetBridgeCab);for(const x of[-.3,.3]){const wheel=cyl(.12,.08,'#18243A',x,.23,0,jetBridgeCab);wheel.rotation.z=Math.PI/2;}let boardingBridgeExtension=0;
 function updateBoardingBridge(dt){const parked=airportService.planes.find(p=>p.phase==='parked'),time=parked?.time??-1;boardingBridgeExtension=time<0?0:THREE.MathUtils.smoothstep(time,.5,6.5)*(1-THREE.MathUtils.smoothstep(time,14,21.5));bridgeJoints[0].visible=boardingBridgeExtension>=.15;bridgeJoints[1].visible=boardingBridgeExtension>=.65;const extension=boardingBridgeExtension,stub=1.5*THREE.MathUtils.smoothstep(extension,0,.15),terminal=13.3*THREE.MathUtils.smoothstep(extension,.15,.65),dock=4.574*THREE.MathUtils.smoothstep(extension,.65,1);bridgeTerminalStub.visible=stub>.015;bridgeTerminalStub.scale.z=Math.max(.015,stub+.3);bridgeTerminalStub.rotation.y=-Math.PI/2;bridgeTerminalStub.position.set(37.25-stub/2,0,-53.5);bridgeTerminalArm.visible=terminal>.015;bridgeTerminalArm.scale.z=Math.max(.015,terminal+.3);bridgeTerminalArm.rotation.y=-Math.PI/2;bridgeTerminalArm.position.set(35.75-terminal/2,0,-53.5);jetBridgeArm.visible=dock>.015;jetBridgeArm.scale.z=Math.max(.015,dock+.3);jetBridgeArm.position.set(22.45,0,-53.5+dock/2);if(extension<.15){jetBridgeCab.position.set(37.25-stub,0,-53.5);jetBridgeCab.rotation.y=Math.PI;}else if(extension<.65){jetBridgeCab.position.set(35.75-terminal,0,-53.5);jetBridgeCab.rotation.y=-Math.PI/2;}else{jetBridgeCab.position.set(22.45,0,-53.5+dock);jetBridgeCab.rotation.y=0;}jetBridgeCab.rotation.y=-Math.PI/2+Math.PI/2*THREE.MathUtils.smoothstep(extension,.6,.7);jetBridgeCab.visible=extension>.005;jetBridgeCab.userData.extension=extension;jetBridgeCab.userData.terminalStage=terminal/13.3;jetBridgeCab.userData.dockingStage=dock/5;}
 
-for(const z of[-56.45,-32.5])box(56.85-(airportRunway.west-.8),1.25,.18,'#e9f5fa',(56.85+airportRunway.west-.8)/2,.595,z,airport);box(.18,1.25,23.95,'#e9f5fa',airportRunway.west-.8,.595,-44.475,airport);for(const [lo,hi]of[[-56.45,-53],[-47,-39],[-33,-32.5]])box(.18,1.25,hi-lo,'#e9f5fa',56.85,.595,(lo+hi)/2,airport);for(const z of[-53,-47,-39,-33])box(.35,1.6,.35,'#eff9fc',56.85,.77,z,airport);
+for(const z of[-56.45,-32.5])boundaryPost(56.85-(airportRunway.west-.8),1.25,.18,'#e9f5fa',(56.85+airportRunway.west-.8)/2,.595,z,airport);boundaryPost(.18,1.25,23.95,'#e9f5fa',airportRunway.west-.8,.595,-44.475,airport);for(const [lo,hi]of[[-56.45,-53],[-47,-39],[-33,-32.5]])boundaryPost(.18,1.25,hi-lo,'#e9f5fa',56.85,.595,(lo+hi)/2,airport);for(const z of[-53,-47,-39,-33])boundaryPost(.35,1.6,.35,'#eff9fc',56.85,.77,z,airport);
 const entranceFirstChild=airport.children.length;
 // Road-facing entrance and a slim canopy complete the passenger terminal.
 const entryZ=-35.5;
@@ -4107,7 +4261,7 @@ for(const z of [-.91,-.72,-.53,-.34,-.15,.04])box(.78,.012,.05,'#406777',0,1.998
 const airportDropoffCar=cars[0].group.clone(true);airportDropoffCar.name='Airport passenger drop-off car';airportDropoffCar.position.set(54.7,-.09,-36);airportDropoffCar.rotation.set(0,Math.PI/2,0);airportDropoff.add(airportDropoffCar);
 for(const [gateZ,label] of [[-50,'ENTRY'],[-36,'EXIT']]){
   box(.34,.22,6.5,'#5193a6',56.85,3.47,gateZ,airport);
-  for(const offset of[-3,3])box(.30,3.4,.30,'#c0d4da',56.85,1.69,gateZ+offset,airport);
+  for(const offset of[-3,3])boundaryPost(.30,3.4,.30,'#c0d4da',56.85,1.69,gateZ+offset,airport);
   const sign=industrialSign(label,2.3,{maxHeight:.40});sign.material.side=THREE.FrontSide;
   for(const side of[-1,1])mountedNameboard(sign,airport,56.85+side*.17,3.48,gateZ,side*Math.PI/2,.075);
 }
@@ -4405,7 +4559,7 @@ const nightPanels=[solarGlass,...['#6f9fb8','#517f97','#88c5db','#8bb8cb','#9acb
 for(const panel of nightPanels)panel.emissive.set('#79d6ff');
 const automotivePaints=new Set(),paintReflectivity=1.38;
 const dayNightState={daylight:1,night:0},nightSky=new THREE.Color('#18243a'),daySky=new THREE.Color('#e5e7fa');let lastDayNightUpdate=-Infinity,lightingOverride='day',lightingBlend=null,sceneView='day',sceneViewSwitching=false,sceneSketchMix=0;
-function updateDayNight(date=new Date()){const minutes=date.getHours()*60+date.getMinutes()+date.getSeconds()/60,daylight=lightingBlend??(lightingOverride===null?Math.min(THREE.MathUtils.smoothstep(minutes,330,420),1-THREE.MathUtils.smoothstep(minutes,1020,1110)):lightingOverride==='day'?1:0),night=1-daylight;dayNightState.daylight=daylight;dayNightState.night=night;pinkNight.value=night*(1-sceneSketchMix);beachSunlight.value=daylight*(1-sceneSketchMix);tintedDeck.emissiveIntensity=.095+.43*night;membrane.material.emissiveIntensity=.025+.32*night;document.body?.style?.setProperty('--glass-night',String(night));scene.environmentIntensity=.12+.2*daylight;scene.background.copy(nightSky).lerp(daySky,daylight);scene.background.lerp(new THREE.Color('#f5f5f5'),sceneSketchMix);skyLight.groundColor.set('#8781a7');skyLight.intensity=.38+1.22*daylight;sun.intensity=THREE.MathUtils.lerp(.08+2.25*daylight,.7,sceneSketchMix);renderer.toneMappingExposure=1.05+.2*daylight;streetLampMaterial.emissiveIntensity=.05+3*night;
+function updateDayNight(date=new Date()){const minutes=date.getHours()*60+date.getMinutes()+date.getSeconds()/60,daylight=lightingBlend??(lightingOverride===null?Math.min(THREE.MathUtils.smoothstep(minutes,330,420),1-THREE.MathUtils.smoothstep(minutes,1020,1110)):lightingOverride==='day'?1:0),night=1-daylight;dayNightState.daylight=daylight;dayNightState.night=night;pinkNight.value=night*(1-sceneSketchMix);beachSunlight.value=daylight*(1-sceneSketchMix);tintedDeck.emissiveIntensity=.095+.43*night;document.body?.style?.setProperty('--glass-night',String(night));scene.environmentIntensity=.12+.2*daylight;scene.background.copy(nightSky).lerp(daySky,daylight);scene.background.lerp(new THREE.Color('#f5f5f5'),sceneSketchMix);skyLight.groundColor.set('#8781a7');skyLight.intensity=.38+1.22*daylight;sun.intensity=THREE.MathUtils.lerp(.08+2.25*daylight,.7,sceneSketchMix);renderer.toneMappingExposure=1.05+.2*daylight;streetLampMaterial.emissiveIntensity=.05+3*night;
 streetLED.emissiveIntensity=.015+2.5*night;
 // The reflector environment has its own illumination, independent of the city's sky.
 const chromeLight=.24+.76*daylight;
@@ -4418,6 +4572,14 @@ streetHeadMetal.envMapIntensity=1.16*chromeLight;
 lampFittings.envMapIntensity=1.07*chromeLight;
 stationOpaqueGlass.emissiveIntensity=1.8*night;airfieldGlow.emissiveIntensity=.3+2*night;clockDialMaterial.emissiveIntensity=0;clockTickMaterial.emissiveIntensity=0;for(const material of Object.values(clockHandMaterials))material.emissiveIntensity=0;platformAccentMaterial.emissiveIntensity=.06+1.1*night;shipWindowMaterial.emissiveIntensity=1.2*night;for(const material of[aircraftWindows,vehicleWindows,steelVehicleWindowMaterial,marineCabWindowMaterial])material.emissiveIntensity=.02+2.2*night;aircraftDoorLightMaterial.emissive.set('#ffe3a6');aircraftDoorLightMaterial.emissiveIntensity=1.35*night;floodLampMaterial.emissiveIntensity=.04+1.1*night;
 const lampLevel=night*(1-sceneSketchMix);
+stationPathLED.emissiveIntensity=1.82*lampLevel;
+skirtGlow.emissiveIntensity=.86*lampLevel;
+escalatorMaterial.emissiveIntensity=.15*lampLevel;
+escalatorGlassMaterial.emissiveIntensity=.075+.24*lampLevel;
+roofSkin.emissiveIntensity=1.06*lampLevel;
+trainMaterials.get(fanSatin.uuid).emissiveIntensity=.055+.12*lampLevel;
+trainMaterials.get(railCap.uuid).emissiveIntensity=.035+.16*lampLevel;
+windGlow.visible=lampLevel>.001;windGlow.opacity=lampLevel*.54;
 dockLens.emissiveIntensity=lampLevel*3.2;
 dockHalo.opacity=lampLevel*.9;dockHaze.uniforms.power.value=lampLevel;
 for(const o of dockOptics)o.visible=lampLevel>.01;
@@ -4499,27 +4661,93 @@ function campusTruck(group,paint){
   }
  }
 }
-// Four clockwise local routes use the inside lanes. The truck runs counterclockwise.
+// Each driver plans one junction at a time, from the midpoint of the
+// incoming street to the midpoint of the outgoing one. Keep right on both.
 const officeCars=new THREE.Group();officeCars.name='Office campus traffic';scene.add(officeCars);
 const officeFleet=[];
-function officeCar(x0,x1,z0,z1,index,phase,outer=false){
- const points=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
- if(outer)points.reverse();
- const route=connectedPlantPath(points,true,outer?1.97:.89);
- const car=new THREE.Group(),paint=['#ffd95a','#ff718a','#6557f5','#f7fbff','#119c99'][officeFleet.length];
- if(outer)campusTruck(car,paint);else referenceCar(car,index,false,paint);
- car.userData.campusPaint=paint;car.scale.setScalar(.86);officeCars.add(car);
- const length=route.getLength();
- officeFleet.push({car,route,length,travel:phase*length,speed:outer?1.65:1.06+index*.065});
+const officeJunctions=officeZs.flatMap(z=>officeXs.map(x=>({x,z,queue:[]})));
+const officePerimeter=[0,3,6,7,8,5,2,1];
+const officeLane=officeHalf/2,officeBend=1.32;
+function officeLeg(v,from,via,to){
+ const a=officeJunctions[from],b=officeJunctions[via],c=officeJunctions[to];
+ const dx=Math.sign(b.x-a.x),dz=Math.sign(b.z-a.z),ox=Math.sign(c.x-b.x),oz=Math.sign(c.z-b.z);
+ const turn=dx*oz-dz*ox;
+ // Concentric turns keep opposing traffic in separate lanes.
+ const radius=turn?officeBend-turn*officeLane:0;
+ const entry=Math.hypot(b.x-a.x,b.z-a.z)/2,exit=Math.hypot(c.x-b.x,c.z-b.z)/2;
+ const start=entry-officeBend,end=start+radius*Math.PI/2;
+ const length=turn?end+exit-officeBend:entry+exit;
+ Object.assign(v,{from,via,to,dx,dz,ox,oz,radius,start,end,entry,exit,length,
+   cruise:v.baseSpeed*(.81+Math.random()*.38),corner:.72+Math.random()*.26});
 }
-for(const [i,a] of officeIslands.entries())officeCar(a.x0-.575,a.x1+.575,a.z0-.575,a.z1+.575,[2,3,4,6][i],[.1,.39,.60,.83][i]);
-officeCar(9.535,27.265,6.235,23.085,0,.24,true);
+function nextOfficeTurn(v){
+ const {via,to}=v;
+ if(v.truck)return officePerimeter[(officePerimeter.indexOf(to)+1)%officePerimeter.length];
+ // Prefer quieter streets. Drivers can cross the centre or circle another
+ // block, but never reverse in a lane or make a U-turn at a junction.
+ const choices=officeJunctions.map((_,i)=>i).filter(i=>i!==via&&
+   Math.abs(i%3-to%3)+Math.abs(Math.floor(i/3)-Math.floor(to/3))===1);
+ const weights=choices.map(i=>{
+   const busy=officeFleet.some(o=>o!==v&&((o.from===to&&o.via===i)||(o.via===to&&o.to===i)));
+   return (busy ? .12 : 1)*(i-to===to-via?1.35:1);
+ });
+ let pick=Math.random()*weights.reduce((a,b)=>a+b,0);
+ return choices.find((_,i)=>(pick-=weights[i])<=0)??choices[0];
+}
+function officeCar(index,paint,speed,from,via,to,phase,truck=false){
+ const car=new THREE.Group();
+ if(truck)campusTruck(car,paint);else referenceCar(car,index,false,paint);
+ car.userData.campusPaint=paint;car.scale.setScalar(.86);officeCars.add(car);
+ const v={car,truck,baseSpeed:speed,speed};
+ officeLeg(v,from,via,to);
+ v.travel=phase*v.length;
+ officeFleet.push(v);
+}
+officeCar(2,'#ffd95a',1.48,3,0,1,.32);
+officeCar(3,'#ff718a',1.2,2,5,4,.13);
+officeCar(4,'#6557f5',1.62,5,4,7,.68);
+officeCar(6,'#f7fbff',1.34,4,3,6,.45);
+officeCar(0,'#119c99',1.25,6,7,8,.64,true);
 function updateOfficeTraffic(dt){
  for(const v of officeFleet){
-   v.travel=(v.travel+dt*v.speed)%v.length;
-   const t=v.travel/v.length,p=v.route.getPointAt(t),dir=v.route.getTangentAt(t);
-   v.car.position.set(p.x,-.03-.06*v.car.scale.y,p.z);
-   v.car.rotation.y=Math.atan2(-dir.z,dir.x);
+   const junction=officeJunctions[v.via],ahead=v.entry-v.travel;
+   let gap=Infinity,target=v.cruise;
+   // Reserve the intersection, yielding before the cross street. Keep a
+   // following gap even when the leader has just crossed a segment midpoint.
+   if(ahead<3.35&&v.length-v.travel>v.exit-2.25){
+     if(!junction.queue.includes(v))junction.queue.push(v);
+     if(junction.queue[0]!==v)gap=ahead-2.28;
+   }
+   for(const o of officeFleet){
+     if(o===v)continue;
+     if(o.from===v.from&&o.via===v.via&&o.travel>v.travel)gap=Math.min(gap,o.travel-v.travel-2.34);
+     if(o.from===v.via&&o.via===v.to)gap=Math.min(gap,v.length-v.travel+o.travel-2.34);
+   }
+   if(v.radius){
+     const bend=Math.max(0,v.start-v.travel,v.travel-v.end);
+     target=THREE.MathUtils.lerp(v.corner,v.cruise,THREE.MathUtils.smoothstep(bend,0,1.55));
+   }
+   const limit=Math.max(0,gap);
+   target=Math.min(target,Math.sqrt(2.4*limit));
+   v.speed=THREE.MathUtils.damp(v.speed,target,target<v.speed?5:2.1,dt);
+   v.travel+=Math.min(limit,v.speed*dt);
+   if(junction.queue[0]===v&&v.length-v.travel<=v.exit-2.25)junction.queue.shift();
+   if(v.travel>=v.length){
+     v.travel-=v.length;
+     officeLeg(v,v.via,v.to,nextOfficeTurn(v));
+   }
+   const {dx,dz,ox,oz,travel,start,end,radius}=v,b=officeJunctions[v.via];
+   let hx=dx,hz=dz,x=b.x-dz*officeLane,z=b.z+dx*officeLane;
+   if(!radius||travel<=start){
+     x+=(travel-v.entry)*dx;z+=(travel-v.entry)*dz;
+   }else{
+     const angle=(Math.min(travel,end)-start)/radius,s=Math.sin(angle),c=Math.cos(angle);
+     const forward=s*radius-officeBend,across=(1-c)*radius+Math.max(0,travel-end);
+     x+=dx*forward+ox*across;z+=dz*forward+oz*across;
+     hx=dx*c+ox*s;hz=dz*c+oz*s;
+   }
+   v.car.position.set(x,-.03-.06*v.car.scale.y,z);
+   v.car.rotation.y=Math.atan2(-hz,hx);
  }
 }
 updateOfficeTraffic(0);
@@ -4543,7 +4771,7 @@ updateOfficeTraffic(0);
   energyOffice.add(g);
  }
 }
-// Three additional cars follow the northern connector, mountain pass and existing middle avenue in one continuous circuit.
+// The northern cars follow the airport connector, mountain pass and existing middle avenue in one continuous circuit.
 const northLanePoints=[];for(let i=0;i<=295;i++){const p=airportRoadRoute.getPointAt(i/300),v=airportRoadRoute.getTangentAt(i/300),side=new THREE.Vector3(-v.z,0,v.x).normalize();northLanePoints.push(p.clone().addScaledVector(side,.75));}
 let passJoin=0,passJoinDistance=Infinity;for(let i=0;i<=1000;i++){const p=westernPassRoute.getPointAt(i/1000),d=Math.hypot(p.x+92.5,p.z-28);if(d<passJoinDistance){passJoinDistance=d;passJoin=i/1000;}}
 const branchStart=northLanePoints.at(-1),departureT=passJoin+(1-passJoin)*4/120;
@@ -4556,8 +4784,48 @@ for(let i=5;i<=120;i++){const t=passJoin+(1-passJoin)*i/120,p=westernPassRoute.g
 for(let x=-52;x<=56;x+=2)northLanePoints.push(new THREE.Vector3(x,roadSurfaceHeight(x),2.1+roadShift(x)));
 for(const [x,z]of[[58,2.1],[60.1,1.8],[61.5,.6],[61.8,-1],[61.8,-8],[61.8,-18],[61.8,-26.5],[61.5,-28.6],[60,-30.2]])northLanePoints.push(new THREE.Vector3(x,-.03,z));
 const northTrafficRoute=new THREE.CatmullRomCurve3(northLanePoints,true,'centripetal');northTrafficRoute.arcLengthDivisions=3000;northTrafficRoute.updateArcLengths();
-for(let i=0;i<3;i++){const group=cars[i].group.clone(true);group.userData={steeringReady:false};group.rotation.set(0,0,0);scene.add(group);northRoadVehicles.push({group,route:northTrafficRoute,distance:22+i*65,baseSpeed:1.55+i*.08,motionSpeed:1.55+i*.08,completedLaps:0});}
-function updateNorthernTraffic(dt){updateOfficeTraffic(dt);trafficSnapshot=null;for(const vehicle of northRoadVehicles){const length=vehicle.route.getLength();let step=safeRoadStep(vehicle,vehicle.baseSpeed*dt);vehicle.motionSpeed=THREE.MathUtils.damp(vehicle.motionSpeed,dt>0?step/dt:vehicle.baseSpeed,3,dt);step=Math.min(step,vehicle.motionSpeed*dt);vehicle.distance+=step;if(vehicle.distance>=length){vehicle.distance%=length;vehicle.completedLaps++;}const p=vehicle.route.getPointAt(vehicle.distance/length),v=drivingDirection(vehicle.route,vehicle.distance,1);vehicle.group.position.set(p.x,0,p.z);smoothVehicleYaw(vehicle.group,Math.atan2(-v.z,v.x),dt);const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));vehicle.group.rotation.z=THREE.MathUtils.damp(vehicle.group.rotation.z,pitch,8,dt);let y=-Infinity;for(const point of carWheelContacts){wheelContact.set(...point).applyEuler(vehicle.group.rotation);y=Math.max(y,p.y+v.y/Math.max(.001,Math.hypot(v.x,v.z))*(wheelContact.x*v.x+wheelContact.z*v.z)/Math.max(.001,Math.hypot(v.x,v.z))-wheelContact.y);}vehicle.group.position.y=y;}}
+// Two lanes on the previously empty west coast and bridge. Offset along the
+// bend normal and round both ends inside the asphalt, before the next merge.
+function coastCircuit(){
+ const lane=.78,points=[],end=5.1;
+ const passLength=westernPassRoute.getLength(),beforeFork=passJoin*passLength-4;
+ const stations=[];
+ for(let x=end;x>-42;x-=.55)stations.push({x,z:47.5,nx:0,nz:1});
+ for(let i=0;i<=150;i++){
+  const u=i*beforeFork/(150*passLength),p=westernPassRoute.getPointAt(u),v=westernPassRoute.getTangentAt(u);
+  stations.push({x:p.x,z:p.z,nx:v.z,nz:-v.x});
+ }
+ function point(x,z){points.push(new THREE.Vector3(x,southBridgeSurface(x),z));}
+ function roundEnd(p,sign){
+  for(let i=1;i<16;i++){
+   const a=i*Math.PI/16,c=Math.cos(a)*lane*sign,s=Math.sin(a)*lane*sign;
+   point(p.x+p.nx*c-p.nz*s,p.z+p.nz*c+p.nx*s);
+  }
+ }
+ for(const p of stations)point(p.x+p.nx*lane,p.z+p.nz*lane);
+ roundEnd(stations.at(-1),1);
+ for(const p of stations.slice().reverse())point(p.x-p.nx*lane,p.z-p.nz*lane);
+ roundEnd(stations[0],-1);
+ const loop=new THREE.CatmullRomCurve3(points,true,'centripetal');
+ loop.arcLengthDivisions=2000;loop.updateArcLengths();return loop;
+}
+const westCoastRoute=coastCircuit();
+function scenicCar(route,fraction,index,speed,paint){
+ const group=new THREE.Group();referenceCar(group,index,false,paint);scene.add(group);
+ northRoadVehicles.push({group,route,distance:fraction*route.getLength(),baseSpeed:speed,motionSpeed:speed,completedLaps:0});
+}
+for(const [i,model] of [0,1,2,6].entries())scenicCar(northTrafficRoute,.025+i/4,model,1.41,i===3?'#ff8298':null);
+for(const [i,model] of [3,5,6].entries())scenicCar(westCoastRoute,.094+i/3,model,1.37,['#ff8298','#5872ad','#4ccfb7'][i]);
+// Stagger both directions on the through roads without adding to the forecourt queue.
+const extraCommuter=new THREE.Group();
+referenceCar(extraCommuter,4,false,'#9179e9');scene.add(extraCommuter);
+cars.push({group:extraCommuter,route:cars[2].route,direction:-1,speed:1.32,baseSpeed:1.32});
+for(const [i,c] of cars.entries()){
+ c.distance=c.route.getLength()*[.064,.564,.165,.075,.575,.665][i];
+ c.speed=c.baseSpeed=[1.37,1.37,1.32,1.31,1.31,1.32][i];
+ c.group.userData.steeringReady=false;
+}
+function updateNorthernTraffic(dt){updateOfficeTraffic(dt);trafficSnapshot=null;for(const vehicle of northRoadVehicles){const length=vehicle.route.getLength();let step=safeRoadStep(vehicle,cruisingSpeed(vehicle,northRoadVehicles)*dt);vehicle.motionSpeed=THREE.MathUtils.damp(vehicle.motionSpeed,dt>0?step/dt:vehicle.baseSpeed,3,dt);step=Math.min(step,vehicle.motionSpeed*dt);vehicle.distance+=step;if(vehicle.distance>=length){vehicle.distance%=length;vehicle.completedLaps++;}const p=vehicle.route.getPointAt(vehicle.distance/length),v=drivingDirection(vehicle.route,vehicle.distance,1);vehicle.group.position.set(p.x,0,p.z);smoothVehicleYaw(vehicle.group,Math.atan2(-v.z,v.x),dt);const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));vehicle.group.rotation.z=THREE.MathUtils.damp(vehicle.group.rotation.z,pitch,8,dt);let y=-Infinity;for(const point of carWheelContacts){wheelContact.set(...point).applyEuler(vehicle.group.rotation);y=Math.max(y,p.y+v.y/Math.max(.001,Math.hypot(v.x,v.z))*(wheelContact.x*v.x+wheelContact.z*v.z)/Math.max(.001,Math.hypot(v.x,v.z))-wheelContact.y);}vehicle.group.position.y=y;}}
 updateNorthernTraffic(0);
 const referenceTankers=[...hydrogenTrucks,fuellingTruck,...harbourVehicles.filter(v=>v.truck).map(v=>v.group),...harbourParkedTrucks];
 for(const truck of[...harbourVehicles.map(v=>v.group),...harbourParkedTrucks])truck.traverse(mesh=>{if(mesh.isMesh&&mesh.material===glass)mesh.material=vehicleWindows;});
@@ -4618,7 +4886,10 @@ harbour.traverse(mesh=>{
  const finish=harbourFinishes.get(mesh.material);
  if(finish)mesh.material=finish;
 });
-const railLid=trainMaterials.get(steelTankLid.uuid);if(railLid){railLid.envMap=storageEnvironment.texture;railLid.needsUpdate=true;}const railFinish=trainMaterials.get(storageSilver.uuid);if(railFinish){railFinish.envMap=storageEnvironment.texture;railFinish.envMapIntensity=storageSilver.envMapIntensity;railFinish.needsUpdate=true;}
+for(const source of [railCap,fanSatin]){
+ const finish=trainMaterials.get(source.uuid);finish.envMap=storageEnvironment.texture;finish.envMapIntensity=source===fanSatin?.48:.97;finish.needsUpdate=true;
+}
+const railFinish=trainMaterials.get(storageSilver.uuid);if(railFinish){railFinish.envMap=storageEnvironment.texture;railFinish.envMapIntensity=storageSilver.envMapIntensity;railFinish.needsUpdate=true;}
 for(const finish of [...Object.values(gridSteel),ropeSteel,fanChrome,lampChrome,streetHeadMetal,lampFittings])finish.envMap=storageEnvironment.texture;
 for(const finish of [coilSteel,fanSteel,solarGlass,solarAluminium,rotorAluminium,trainMaterials.get(handwheelMetal.uuid)])finish.envMap=environment.texture;scene.environmentIntensity=.32;for(const surface of [waterMaterial,seaMaterial,glass,cyan]){surface.envMap=environment.texture;surface.envMapIntensity=surface===waterMaterial||surface===seaMaterial?.88:.65;}for(const finish of reflectiveWallMaterials){finish.envMap=environment.texture;finish.needsUpdate=true;}pmrem.dispose();studio.traverse(mesh=>{if(mesh.isMesh){mesh.geometry.dispose();mesh.material.dispose();}});}applySoftWallReflections();
 updateDayNight();
@@ -4819,13 +5090,18 @@ function addPassBorders(){
   indices.push(k,k+1,k+2,k,k+2,k+3);
  }
  for(const sign of [-1,1]){
+  // Connect the flat coastal approach to the first row of the bend.
+  const p=passVergePoint(0,sign,-coastWalk,0),q=passVergePoint(0,sign,0,.018);
+  quad(p,q,new THREE.Vector3(-34,q.y,q.z),new THREE.Vector3(-34,p.y,p.z));
   for(let i=0;i<passVergeRows.length-1;i++){
    const row=passVergeRows[i],next=passVergeRows[i+1];
    const a=(d,h)=>passVergePoint(i,sign,d,h),b=(d,h)=>passVergePoint(i+1,sign,d,h);
    const mid=a(0).lerp(b(0),.5);
-   if(mid.z>=40||Math.hypot(mid.x+92.5,mid.z-28)<10)continue;
+   if(Math.hypot(mid.x+92.5,mid.z-28)<10)continue;
    if(mid.x < -82 && mid.z>12 && mid.z<34)continue;
+   // A single paved surface shares both the asphalt edge and the lawn edge.
    quad(a(-row.walk,0),b(-next.walk,0),b(0,.018),a(0,.018));
+   if(mid.z>=40)continue; // The coastal lawns already have a continuous curb.
    for(const edge of [0,vergeWidth]){
     const lo=edge-.05,hi=edge+.05;
     quad(a(lo,.095),a(hi,.095),b(hi,.095),b(lo,.095));
@@ -4925,11 +5201,12 @@ const vergeLightMap=(()=>{
  map.generateMipmaps=true;map.needsUpdate=true;
  return map;
 })();
-function receiveStreetLight(mat,amount=1){
+function receiveStreetLight(mat,amount=1,moving=true){
  const before=mat.onBeforeCompile,key=mat.customProgramCacheKey();
  mat.onBeforeCompile=function(shader,renderer){
   before.call(this,shader,renderer);
   bindCitySpace(shader);
+  if(moving)illuminateRoad(shader);
   shader.uniforms.vergeLight={value:vergeLightMap};
   shader.uniforms.vergeStrength=streetRays.material.uniforms.strength;
   shader.vertexShader='varying vec2 vergeCoord;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
@@ -4942,7 +5219,11 @@ function receiveStreetLight(mat,amount=1){
  mat.customProgramCacheKey=()=>key+'-street-spill';
  mat.needsUpdate=true;
 }
-for(const mat of new Set([roadsideMaterial,riverGround.material,joinedDividers.material,...smoothWestBorders.map(o=>o.material)]))receiveStreetLight(mat);
+for(const mat of new Set([roadsideMaterial,riverGround.material,joinedDividers.material,...smoothWestBorders.map(o=>o.material),material('#e5eff3'),material('#89cb9e'),material('#85cd93'),material('#edf5f9')]))receiveStreetLight(mat);
+// Raised walkway edges receive headlights without projecting overhead lamps through the deck.
+for(const mat of new Set([bridgeWalk,...ammoniaGateShoulders.map(o=>o.material)])){
+ mat.onBeforeCompile=illuminateRoad;mat.customProgramCacheKey=()=>'nova-lit-shoulder';mat.needsUpdate=true;
+}
 // Short planted borders inside each paved island leave the lobby and turning lanes clear.
 for(const {x0,x1,z0,z1,x} of officeIslands){
  for(const side of [-1,1]){
@@ -4995,7 +5276,7 @@ for(let i=0;i<34;i++){const t=.035+i*.025,side=i%2?1:-1,p=riverbankPosition(t,si
  straightCourse(.12,1.01,.20,'#eff8fb',true);
  straightCourse(1.01,1.105,.255,'#ff718a');
  for(const p of [corners[0],corners[spans]]){
-  box(.37,1.36,.37,'#f6fbff',p.x,.575,p.z);
+  boundaryPost(.37,1.36,.37,'#f6fbff',p.x,.575,p.z);
   box(.42,.095,.42,'#6557f5',p.x,1.3025,p.z);
  }
 }
@@ -5079,8 +5360,7 @@ if(meshes.some(mesh=>mesh.geometry.userData.outlineProfile?.length)){
 }
 const batch=new THREE.Mesh(geometry,meshes[0].material);batch.castShadow=meshes[0].castShadow;batch.receiveShadow=meshes[0].receiveShadow;batch.renderOrder=meshes[0].renderOrder;batch.name='Static architecture batch';owner.add(batch);for(const mesh of meshes){mesh.visible=false;mesh.userData.staticBatchSource=true;}for(const g of geometries)g.dispose();staticBatchStats.sourceMeshes+=meshes.length;staticBatchStats.renderBatches++;}staticBatchStats.drawCallsSaved=staticBatchStats.sourceMeshes-staticBatchStats.renderBatches;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;}
 await bootStep(84,'Optimizing the complete city');
-// One mipmapped tile supplies pigment variation at three physical scales.
-// The front lamps and the asphalt share the same moving positions. Project
+// The front lamps and ground materials share the same moving positions. Project
 // the two beams in city space so they cannot float above a ramp or bridge.
 const drivingLights=[],drivingLevel={value:0};
 const lampTransform=new THREE.Matrix4(),nose=new THREE.Vector3(),axis=new THREE.Vector3();
@@ -5089,7 +5369,7 @@ function registerHeadlamps(vehicle){
  vehicle.traverse(node=>{
   if(!node.isMesh)return;
   const paint=node.material?.color?.getHexString();
-  if(['fff1be','fff2c6','faffdd','fff0be'].includes(paint))bulbs.push(node);
+  if(['fff1be','fff2c6','faffdd','fff0be','fff5ce'].includes(paint))bulbs.push(node);
  });
  if(bulbs.length!==2)return;
  const base=bulbs[0].parent;
@@ -5097,17 +5377,54 @@ function registerHeadlamps(vehicle){
  const lamps=bulbs[0].material.clone();
  lamps.emissive.set('#ffefbb');lamps.emissiveIntensity=0;lamps.toneMapped=false;
  for(const bulb of bulbs)bulb.material=lamps;
- drivingLights.push({vehicle,base,mount,lamps,beam:new THREE.Vector4(999,999,1,0)});
+ drivingLights.push({vehicle,base,mount,bulb:bulbs[0].position,lamps,row:drivingLights.length,beam:new THREE.Vector4(999,999,1,0)});
 }
 for(const v of [...cars,...northRoadVehicles,...harbourVehicles])registerHeadlamps(v.group);
 for(const v of [...officeFleet,...refuellingVisits])registerHeadlamps(v.car);
-for(const v of [airportDropoffCar,...hydrogenTrucks])registerHeadlamps(v);
+for(const v of [airportDropoffCar,airportBus,...hydrogenTrucks])registerHeadlamps(v);
 const beamPoses={value:drivingLights.map(l=>l.beam)};
+
+// Index the actual perimeter solids before static meshes are merged. Reading
+// the upper edges of vertical triangles also handles turns and open gates.
+const beamWalls={value:null},wallCells=new Map(),wallGridSize=8;
+const wallCell=(x,z)=>Math.floor(x/wallGridSize)+1024*Math.floor(z/wallGridSize);
+function indexLightWalls(){
+ const p=new THREE.Vector3(),q=p.clone(),r=p.clone();
+ let stride=1;
+ scene.updateMatrixWorld(true);
+ scene.traverseVisible(mesh=>{
+  if(!mesh.userData.boundaryTile&&!mesh.userData.lightPost)return;
+  const {index,attributes:{position}}=mesh.geometry;
+  const vertex=(v,i)=>v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld);
+  for(let i=0;i<(index?index.count:position.count);i+=3){
+   vertex(p,i);vertex(q,i+1);vertex(r,i+2);
+   const tri=[p,q,r];
+   for(let j=0;j<3;j++){
+    const a=tri[j],b=tri[(j+1)%3],c=tri[(j+2)%3];
+    if(Math.abs(a.y-b.y)>.001||a.y-c.y<.1)continue;
+    const edge={x:a.x,z:a.z,u:b.x,v:b.z};
+    const x0=Math.floor((Math.min(a.x,b.x)-5.1)/wallGridSize),x1=Math.floor((Math.max(a.x,b.x)+5.1)/wallGridSize);
+    const z0=Math.floor((Math.min(a.z,b.z)-5.1)/wallGridSize),z1=Math.floor((Math.max(a.z,b.z)+5.1)/wallGridSize);
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+     const k=x+1024*z;
+     if(!wallCells.has(k))wallCells.set(k,[]);
+     stride=Math.max(stride,1+wallCells.get(k).push(edge));
+    }
+   }
+  }
+ });
+ const rows=drivingLights.length;
+ beamWalls.value=new THREE.DataTexture(new Float32Array(stride*rows*4),stride,rows,THREE.RGBAFormat,THREE.FloatType);
+ beamWalls.value.needsUpdate=true;
+}
+const lampOffset=new THREE.Vector3();
 function moveHeadlamps(){
  const level=streetRays.material.uniforms.strength.value;
  if(level===0&&drivingLevel.value===0)return;
  drivingLevel.value=level;
- for(const {vehicle,base,mount,lamps,beam} of drivingLights){
+ updateTransitLights(level);
+ const {data,width}=beamWalls.value.image;
+ for(const {vehicle,base,mount,bulb,lamps,beam,row} of drivingLights){
   lamps.emissiveIntensity=level*2.9;
   if(!vehicle.visible||!level){beam.set(999,999,1,0);continue;}
   base.updateWorldMatrix(true,false);
@@ -5116,40 +5433,176 @@ function moveHeadlamps(){
   axis.set(mount.x,0,mount.z).transformDirection(lampTransform);
   const scale=Math.hypot(axis.x,axis.z)||1;
   beam.set(nose.x,nose.z,axis.x/scale,axis.z/scale);
+  // One row per vehicle. Only pass segments within reach to the shader.
+  const start=row*width*4;
+  let pos=start+4;
+  for(const e of wallCells.get(wallCell(nose.x,nose.z))||[]){
+   const x=e.x-nose.x,z=e.z-nose.z,u=e.u-nose.x,v=e.v-nose.z;
+   if(Math.min(x,u)>5||Math.max(x,u)<-5||Math.min(z,v)>5||Math.max(z,v)<-5)continue;
+   if(Math.max(x*beam.z+z*beam.w,u*beam.z+v*beam.w)<-.01)continue;
+   data[pos++]=x;data[pos++]=z;data[pos++]=u-x;data[pos++]=v-z;
+  }
+  data[start]=(pos-start-4)/4;
+  data[start+1]=lampOffset.copy(bulb).applyMatrix4(lampTransform).distanceTo(nose);
+  data[start+2]=nose.y;
+ }
+ beamWalls.value.needsUpdate=true;
+}
+// Use the same distance falloff on the bed, ties and steel rails. Do not
+// project beyond the modeled track or onto the neighbouring platform.
+const trainBeams={value:freightTrains.map(()=>new THREE.Vector4(0,0,1,0))};
+function lightTrack(shader){
+ bindCitySpace(shader);
+ shader.uniforms.trainBeams=trainBeams;
+ shader.vertexShader='varying vec2 trackPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  #include <project_vertex>
+  trackPoint=(cityFromStage*modelMatrix*vec4(transformed,1.)).xz;
+ `);
+ shader.fragmentShader=`varying vec2 trackPoint;
+ uniform vec4 trainBeams[${freightTrains.length}];
+ `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  for(int j=0;j<${freightTrains.length};j++){
+   vec4 pose=trainBeams[j];
+   float d=(trackPoint.y-pose.y)*pose.z;
+   float x=abs(trackPoint.x-pose.x);
+   if(pose.w<=0.||x>1.7||d<=0.||d>=15.)continue;
+   float width=.34+.113*d;
+   float mainLobe=exp(-x*x/(width*width))*smoothstep(.4,4.2,d)*(1.-smoothstep(6.,15.,d));
+   float nearLobe=exp(-pow(abs(x-.323)/(.16+.14*d),2.))*smoothstep(.3,1.8,d)*(1.-smoothstep(2.,6.,d));
+   outgoingLight+=vec3(1.,.862,.62)*(.4+.86*diffuseColor.rgb)*pose.w*(.76*mainLobe+.38*nearLobe)*(1.-smoothstep(1.23,1.7,x));
+  }
+  #include <opaque_fragment>
+ `);
+}
+const litTrackFinishes=new Map();
+rail.traverse(mesh=>{
+ if(!mesh.isMesh||!(mesh.userData.sleeper||mesh.name==='Train track ballast bed'||mesh.name.startsWith('Station rail ')))return;
+ const old=mesh.material;
+ if(!litTrackFinishes.has(old)){
+  const lit=old.clone(),before=old.onBeforeCompile;
+  lit.onBeforeCompile=function(shader,renderer){before.call(this,shader,renderer);lightTrack(shader);};
+  lit.customProgramCacheKey=()=>old.customProgramCacheKey()+'-rail-light';
+  litTrackFinishes.set(old,lit);
+ }
+ mesh.material=litTrackFinishes.get(old);
+});
+function transitHalo(parent,color,size,x,y,z){
+ const mat=dockHalo.clone();
+ mat.color.set(color);mat.toneMapped=false;
+ const halo=new THREE.Sprite(mat);
+ halo.position.set(x,y,z);halo.scale.set(size,size,1);halo.renderOrder=4;
+ halo.userData.outlineExcluded=true;parent.add(halo);
+ return halo;
+}
+const trainOptics=freightTrains.map(train=>{
+ const root=new THREE.Group();
+ root.name='Leading locomotive high beams';root.visible=false;root.userData.outlineExcluded=true;
+ train.add(root);
+ const halos=[transitHalo(root,'#fffcf1',1.46,0,2.39,2.04)];
+ for(const side of [-1,1])halos.push(transitHalo(root,'#fff5df',.72,.323*side,.927,2.83));
+ const haze=new THREE.Mesh(new THREE.CylinderGeometry(.077,1.26,1,32,1,true),dockHaze.clone());
+ haze.name='Rail high beam haze';haze.userData.outlineExcluded=true;haze.renderOrder=2;root.add(haze);
+ return {root,halos,haze};
+});
+const aircraftLights=[],tipLight=jetWingStation(1,false);
+for(const plane of airportPlanes){
+ const lamps=new THREE.Group();lamps.name='Aircraft navigation lights';lamps.visible=false;
+ lamps.userData.outlineExcluded=true;plane.add(lamps);
+ for(const [name,color,x,y,z] of [
+  ['Port wingtip','#ff253a',tipLight.leading,tipLight.y,-tipLight.z],
+  ['Starboard wingtip','#27ff92',tipLight.leading,tipLight.y,tipLight.z],
+  ['Tail light','#f5fbff',-4.94,2.954,0]
+ ]){
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,toneMapped:false,depthWrite:false}));
+  core.name=name;core.position.set(x,y,z);core.userData.outlineExcluded=true;
+  lamps.add(core);
+  const glow=transitHalo(lamps,color,.86,x,y,z);
+  aircraftLights.push({lamps,core,glow});
+ }
+}
+function updateTransitLights(level){
+ for(const {lamps,core,glow} of aircraftLights){
+  lamps.visible=level>.001;core.material.opacity=level;glow.material.opacity=level*.92;
+ }
+ for(let i=0;i<freightTrains.length;i++){
+  const train=freightTrains[i],{root,halos,haze}=trainOptics[i];
+  const direction=train.userData.phase==='departing'?-1:1;
+  const centre=direction>0?engineZ:rearLocomotive.position.z-engineZ;
+  const sourceZ=rail.position.z+train.position.z+centre+direction*2.02;
+  const range=direction>0?25-sourceZ:sourceZ-northDistrictEdge;
+  const intensity=train.visible?level*(train.userData.phase==='stopped'?.25:1)*
+    THREE.MathUtils.smoothstep(sourceZ-northDistrictEdge,0,1.65):0;
+  trainBeams.value[i].set(rail.position.x+train.position.x,sourceZ,direction,intensity);
+  root.visible=intensity>.001;
+  if(!root.visible)continue;
+  root.position.z=centre;root.rotation.y=direction>0?0:Math.PI;
+  for(const h of halos)h.material.opacity=intensity;
+  // Keep the shaft inside the visible track limits, even during reversal.
+  const run=Math.min(12,Math.max(.01,range-1.35)),drop=run*.18;
+  haze.visible=run>1;
+  haze.scale.set(run/12,Math.hypot(run,drop),run/12);
+  haze.position.set(0,2.39-.5*drop,2.02+.5*run);
+  haze.rotation.x=-Math.atan2(run,drop);
+  haze.material.uniforms.power.value=intensity*.69;
  }
 }
 function illuminateRoad(shader){
+ if(shader.uniforms.beamPoses)return;
  bindCitySpace(shader);
  shader.uniforms.drivingLevel=drivingLevel;
  shader.uniforms.beamPoses=beamPoses;
- shader.vertexShader='varying vec2 beamPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ shader.uniforms.beamWalls=beamWalls;
+ shader.vertexShader='varying vec3 beamPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
-   beamPoint=(cityFromStage*modelMatrix*vec4(transformed,1.)).xz;
+   beamPoint=(cityFromStage*modelMatrix*vec4(transformed,1.)).xyz;
  `);
- shader.fragmentShader=`varying vec2 beamPoint;
+ shader.fragmentShader=`varying vec3 beamPoint;
  uniform float drivingLevel;
  uniform vec4 beamPoses[${drivingLights.length}];
+ uniform highp sampler2D beamWalls;
+ float crossXZ(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
+ bool lampBlocked(int row,int count,vec2 origin,vec2 point){
+  vec2 ray=point-origin;
+  for(int j=1;j<=count;j++){
+   vec4 edge=texelFetch(beamWalls,ivec2(j,row),0);
+   vec2 rel=edge.xy-origin;
+   float d=crossXZ(ray,edge.zw);
+   if(abs(d)<1.e-7)continue;
+   float t=crossXZ(rel,edge.zw)/d,u=crossXZ(rel,ray)/d;
+   if(t>=0. && t<=1. && u>=-.00001 && u<=1.00001)return true;
+  }
+  return false;
+ }
  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
   if(drivingLevel>.001){
    float beams=0.;
    for(int i=0;i<${drivingLights.length};i++){
     vec4 lightPose=beamPoses[i];
-    vec2 delta=beamPoint-lightPose.xy;
+    vec2 delta=beamPoint.xz-lightPose.xy;
     if(dot(delta,delta)>25.)continue;
     float ahead=dot(delta,lightPose.zw);
     if(ahead<0.||ahead>4.8)continue;
-    float side=abs(dot(delta,vec2(-lightPose.w,lightPose.z)));
-    float width=.085+.159*ahead;
-    float lateral=(side-.223-.029*ahead)/width;
-    float other=(side+.223+.029*ahead)/width;
+    vec3 info=texelFetch(beamWalls,ivec2(0,i),0).xyz;
+    float fall=info.z-beamPoint.y;
+    if(fall<-.42||fall>1.65)continue;
+    vec2 right=vec2(-lightPose.w,lightPose.z);
+    float side=dot(delta,right),width=.085+.159*ahead,spread=info.y+.029*ahead;
+    vec2 slopes=(vec2(side)-vec2(spread,-spread))/width;
+    vec2 power=exp(-slopes*slopes);
+    if(info.x>.5){
+     vec2 offsetXZ=right*info.y;
+     if(power.x>.00001&&lampBlocked(i,int(info.x),offsetXZ,delta))power.x=0.;
+     if(power.y>.00001&&lampBlocked(i,int(info.x),-offsetXZ,delta))power.y=0.;
+    }
     float lowBeam=smoothstep(.06,.82,ahead)*(1.-smoothstep(1.06,4.8,ahead));
-    beams+=lowBeam*(exp(-lateral*lateral)+exp(-other*other));
+    beams+=lowBeam*(power.x+power.y);
    }
    outgoingLight+=vec3(.52,.447,.292)*min(beams,1.36)*drivingLevel;
   }
   #include <opaque_fragment>
  `);
 }
+// One mipmapped tile supplies pigment variation at three physical scales.
 function paintMiniatureSurfaces(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,256,256);
@@ -5202,7 +5655,7 @@ function paintMiniatureSurfaces(){
     });
     finish.onBeforeCompile=shader=>applyChromeFlecks(shader,fanGlitter,true);
     finish.customProgramCacheKey=()=>'nova-automotive-flakes';
-    receiveStreetLight(finish,.34);
+    receiveStreetLight(finish,.34,false);
     automotivePaints.add(finish);finishes.set(key,finish);
     mesh.material=finish;return;
    }
@@ -5390,6 +5843,7 @@ function tileBoundaryWalls(){
  });
 }
 tileBoundaryWalls();
+indexLightWalls();
 applyStoneFloors();
 applyFacadeBricks();
 paintMiniatureSurfaces();
@@ -5797,10 +6251,10 @@ const cityBirds=[];
   [[3.6,5.35,-.2],[2.06,5.04,-2.7],[-1.27,5.68,-2.35],[-3.55,6.1,.16],[-1.87,5.73,2.22],[1.86,5.12,2.17]],
   [[-3.68,6.12,-1.55],[-.72,5.47,-2.24],[2.83,5.28,-.95],[3.83,5.9,1.37],[1.23,6.49,2.6],[-2.47,6.87,1.41]]
  ];
- const formation=[[0,0,0,.612],[1.62,-.94,.38,.55],[3.24,1.01,-.26,.59],[4.88,-1.52,-.21,.56],[6.52,1.68,.36,.53]];
+ const formation=[[0,0,0,.612],[1.62,-.94,.38,.55],[3.24,1.01,-.26,.59]];
  fishingBoats.forEach(({group},i)=>{
   const route=path(runs[i]),length=route.getLength();
-  for(const [k,[lag,side,lift,scale]] of formation.slice(0,[3,4,5][i]).entries()){
+  for(const [k,[lag,side,lift,scale]] of formation.slice(0,[2,3,3][i]).entries()){
    const phase=(1+[.14,.48,.78][i]-lag/length)%1;
    bird(route,phase,[13,11,12][i],scale,false,side,{group,lift,beat:k*1.27+i*2.09});
   }
@@ -5857,7 +6311,8 @@ scene.traverse(mesh=>{
  for(const mat of [].concat(mesh.material)){
   if(!mat?.isMeshStandardMaterial||pinkFinishes.has(mat))continue;
   const stone=rosyRock.has(mat);
-  const mask=mat===turbineStripe||mat.userData.inkStyle==='grass';
+  const stripe=mat===turbineStripe;
+  const mask=stripe||mat.userData.inkStyle==='grass';
   if(!stone&&!mask&&!pinkSwatches.has(mat.color.getHex()))continue;
   pinkFinishes.add(mat);
   const before=mat.onBeforeCompile.bind(mat),key=mat.customProgramCacheKey();
@@ -5866,11 +6321,11 @@ scene.traverse(mesh=>{
    shader.fragmentShader='uniform float pinkNight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float pigment=smoothstep(.04,.29,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
     float shade=1.-smoothstep(.22,.7,outgoingLight.r);
-    outgoingLight+=pinkNight*pigment*shade*${stone?'vec3(.024,.020,.034)':'vec3(.142,.068,.115)'};
+    outgoingLight+=pinkNight*pigment*${stripe?'vec3(1.24,.072,.214)':stone?'shade*vec3(.024,.020,.034)':'shade*vec3(.142,.068,.115)'};
     #include <opaque_fragment>
    `);
   };
-  mat.customProgramCacheKey=()=>key+(stone?'-nova-rose-stone':'-nova-rose');
+  mat.customProgramCacheKey=()=>key+(stripe?'-nova-wind-glow':stone?'-nova-rose-stone':'-nova-rose');
  }
 });
 const wireframeView=globalThis.createAtlasWireframe?.(THREE,scene,outlineMovingRoots,camera);
@@ -6085,6 +6540,24 @@ function applyOpeningFocus(){
    camera.position.set(12,15.7,13).multiplyScalar(Math.max(1,.97/camera.aspect)).add(controls.target);
    break;
   }
+  case 'coast-walk': case 'office-traffic': case 'turbine-glow': case 'traffic': case 'east-traffic': case 'office-lights': case 'bus-lights': case 'rail-lights': {
+   const views={
+    'coast-walk':[[-66,.05,48.9],[17,6.7,-4.5]],
+    'office-traffic':[[22.3,1,14.2],[6,39,-13]],
+    'turbine-glow':[[-12.6,4.4,14],[12,5,10]],
+    'traffic':[[ -26,1.25,47.5],[6,17.8,30]],
+    'east-traffic':[[132,1,47.5],[10,21,32]],
+    'office-lights':[[20,1.45,13.4],[20,15,-31]],
+    'bus-lights':[[56,1,-39.5],[22,16,5]],
+    'rail-lights':[[84,1,-28],[18,12,-19]]
+   };
+   const [target,offset]=views[openingFocus];
+   // Start the review as the bus enters the lit lane, with its lamps in view.
+   if(openingFocus==='bus-lights')airportService.clock=airportLoopLength*.825/1.12;
+   controls.target.set(...target);
+   camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...offset),Math.max(1,1.6/camera.aspect));
+   break;
+  }
   case 'quay-lights': {
    controls.target.set(112.7,2.54,71.4);
    camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(8,11.6,17.2),Math.max(1,1.6/camera.aspect));
@@ -6207,8 +6680,8 @@ let immersiveCity=null;
 function advanceImmersiveWorld(now,dt){
  hydrogenTravel.value+=dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);
  updateClouds(now*.001);for(const rotor of rotors)if(rotor.userData.active)rotor.rotation.z-=dt*rotor.userData.rotationSpeed;
- updateTraffic(dt);updateNorthernTraffic(dt);updateRefuelling(dt);updateHarbourTraffic(dt);moveHeadlamps();
- updateTrain(dt);updateAirport(dt);updateHarbour(now);updateSea(now);updateFactorySmoke(now);updateWater(dt);updateStationEntranceSigns(now);
+ updateTraffic(dt);updateNorthernTraffic(dt);updateRefuelling(dt);updateHarbourTraffic(dt);
+ updateTrain(dt);updateAirport(dt);moveHeadlamps();updateHarbour(now);updateSea(now);updateFactorySmoke(now);updateWater(dt);updateStationEntranceSigns(now);
  updateStationEscalators(dt);updateStationFlag(now);updateAirportFlag(now);updateStationClock();
  updateWaterBubbles(dt);updateCurrent(dt);updateCaptureFans(dt);updateRunwayLights(dt);
 }
@@ -6642,7 +7115,7 @@ function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sun
 
 
 {
- const {createCityXR}=await import(new URL("./city-xr.js?v=nova200",document.baseURI).href);
+ const {createCityXR}=await import(new URL("./city-xr.js?v=nova202",document.baseURI).href);
  immersiveCity=createCityXR({showEntry:xrRequested,THREE,renderer,scene,zones,cityFromStage,footprint:{...mapEdges,bottom:floor.position.y-floor.geometry.parameters.height/2},overview:openingView,advanceWorld:advanceImmersiveWorld,leaveTour:()=>{stopCityTour();window.atlasNarration?.stop();}});
 }
 
