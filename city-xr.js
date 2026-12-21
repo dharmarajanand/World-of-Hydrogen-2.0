@@ -69,7 +69,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     dialog.innerHTML=`<form method="dialog">
       <button class="tour-close" aria-label="Close" autofocus><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="${mode}-share-title">${title}</h2>
-      <a class="tour-code" aria-label="Open ${title} link" hidden><canvas role="img" aria-label="QR code for ${title}"></canvas></a>
+      <div class="tour-code" hidden><canvas role="img" aria-label="QR code for ${title}"></canvas></div>
       <p role="status"></p>
       <div class="tour-actions" role="group" aria-label="Link actions">
         <${actionTag} class="tour-primary ar-demo" ${actionTag==='button'?'type="button"':''}>${label}</${actionTag}>
@@ -83,26 +83,26 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     dialog.querySelector("h2").before(tourIcon(mode));
     const code=dialog.querySelector('.tour-code'),copy=dialog.querySelector('.tour-copy'),manual=dialog.querySelector('input');
     const tip=copy.querySelector('span'),hint=dialog.querySelector('p'),action=dialog.querySelector('.tour-primary');
-    let feedback;
+    let feedback,shareUrl='';
     function reset(){
       clearTimeout(feedback);delete copy.dataset.done;tip.textContent='Copy link';manual.hidden=true;
     }
     function setLink(url){
       reset();
       code.hidden=copy.hidden=!url;
-      if(!url){code.removeAttribute('href');return;}
-      code.href=url;
-      drawTourQR(code.querySelector('canvas'),code.href,mode==='video'?'360':mode);
+      shareUrl=url?new URL(url,document.baseURI).href:'';
+      if(!shareUrl)return;
+      drawTourQR(code.querySelector('canvas'),shareUrl,mode==='video'?'360':mode);
     }
     copy.onclick=async()=>{
-      const current=code.href;
+      const current=shareUrl;
       try{
         await navigator.clipboard.writeText(current);
-        if(!dialog.open||code.href!==current)return;
+        if(!dialog.open||shareUrl!==current)return;
         reset();tip.textContent='Link copied';copy.dataset.done='true';
         feedback=setTimeout(reset,1900);
       }catch{
-        if(!dialog.open||code.href!==current)return;
+        if(!dialog.open||shareUrl!==current)return;
         manual.value=current;manual.hidden=false;manual.focus();manual.select();
       }
     };
@@ -112,14 +112,13 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     dialog.id=mode+'-share';
     source.setAttribute('aria-haspopup','dialog');
     source.setAttribute('aria-controls',dialog.id);
-    return {dialog,hint,action,code,setLink};
+    return {dialog,hint,action,setLink};
   }
   const localHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const arPanel=tourDialog('ar','Green Hydrogen AR','Open link');
   const {dialog:qr,action:previewButton}=arPanel;
   const arBase = localHost ? 'https://dharmarajanand.github.io/World-of-Hydrogen-2.0/' : new URL('./',location.href);
   arPanel.setLink(new URL('?xr=ar',arBase).href);
-  arPanel.code.setAttribute('aria-label','Open mobile link');
   // Use the loaded NOVA scene for the tour, including the desktop stereo fallback.
   const panorama=document.createElement('section');
   panorama.className='city-panorama';
@@ -640,7 +639,6 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
   }
   const vrPanel=tourDialog('vr','Green Hydrogen VR','Open link');
   const {dialog:vrShare,hint}=vrPanel;
-  vrPanel.code.setAttribute('aria-label','Open the headset link');
   vrPanel.action.onclick=()=>{vrShare.close();startVrHere();};
   let handoffId=0,renew;
   vrShare.onclose=()=>{if(!vrShare.open){handoffId++;clearTimeout(renew);}};
@@ -704,6 +702,20 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     }
   }
   void configureVideo();void detect();
+  // Desktop preview uses the city's camera space and existing compiled materials.
+  // Only a tracked AR session needs to move the scene into the physical room.
+  const previewInverse=new THREE.Matrix4(),previewAim=new THREE.Vector3();
+  function drawTablePreview(){
+    world.updateWorldMatrix(true,false);
+    previewInverse.copy(world.matrixWorld).invert();
+    demoCamera.position.applyMatrix4(previewInverse);
+    demoCamera.lookAt(previewAim.set(0,.012,0).applyMatrix4(previewInverse));
+    demoCamera.near=.01/anchor.scale.x;
+    demoCamera.far=16/anchor.scale.x;
+    demoCamera.updateProjectionMatrix();
+    cityFromStage.value.identity();
+    renderer.render(scene,demoCamera);
+  }
   function drawStage(camera,spatial){
     const previousClip=renderer.clippingPlanes;
     world.add(scene);
@@ -734,7 +746,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
       const verticalFit=halfDepth*(Math.cos(elevation)+Math.sin(elevation)*h/(h-padY)/Math.tan(demoCamera.fov*Math.PI/360));
       const radius=Math.max(1.48,1.62*h/(w-padX),1.09*h/(h-padY),verticalFit+.1);
       demoCamera.position.set(0,Math.sin(elevation)*radius,Math.cos(elevation)*radius);
-      demoCamera.lookAt(0,.012,0);drawStage(demoCamera,true);return true;
+      drawTablePreview();return true;
     }
     if(!panorama.hidden&&!session){
       advanceWorld(now,dt);

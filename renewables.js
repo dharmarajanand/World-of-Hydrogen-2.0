@@ -898,7 +898,7 @@ const passMeadow=part(new THREE.ConeGeometry(1,.16,28),new THREE.MeshStandardMat
 passMeadow.scale.set(6.5,1,4.4);passMeadow.castShadow=false;
 const markedMountain=new THREE.Group();const markedMountainStart=hydro.children.length;mountain(0,0,2.1,5.8,.35);for(const child of hydro.children.slice(markedMountainStart))markedMountain.add(child);markedMountain.position.set(-46.5,0,-1.65);hydro.add(markedMountain);
 const waterMaterial=new THREE.MeshPhysicalMaterial({color:'#007fac',roughness:.095,metalness:.22,transparent:true,opacity:.96,clearcoat:1,clearcoatRoughness:.085,depthWrite:false});
-function watercourse(points,width){let distance=0,previous=null;const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const vertices=[],uvs=[],indices=[];const up=new THREE.Vector3(0,1,0);for(let i=0;i<=100;i++){const t=i/100,p=curve.getPoint(t),tangent=curve.getTangent(t),side=new THREE.Vector3().crossVectors(tangent,up).normalize().multiplyScalar((typeof width==='function'?width(t,p):width)/2);if(previous)distance+=p.distanceTo(previous);previous=p;for(const sign of[-1,1]){vertices.push(p.x+side.x*sign,p.y+.02,p.z+side.z*sign);uvs.push(sign*side.length(),distance);}if(i<100){const j=i*2;indices.push(j,j+2,j+1,j+1,j+2,j+3);}}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();const water=part(geometry,waterMaterial,0,0,0,hydro);water.material.side=THREE.DoubleSide;water.castShadow=false;water.renderOrder=-10;curve.waterSurface=water;return curve;}
+function watercourse(points,width){let distance=0,previous=null;const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const vertices=[],uvs=[],indices=[];const up=new THREE.Vector3(0,1,0);for(let i=0;i<=100;i++){const t=i/100,p=curve.getPoint(t),tangent=curve.getTangent(t),side=new THREE.Vector3().crossVectors(tangent,up).normalize().multiplyScalar((typeof width==='function'?width(t,p):width)/2);if(previous)distance+=p.distanceTo(previous);previous=p;for(const sign of[-1,1]){vertices.push(p.x+side.x*sign,p.y+.02,p.z+side.z*sign);uvs.push(sign*side.length(),distance);}if(i<100){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();const water=part(geometry,waterMaterial,0,0,0,hydro);water.material.side=THREE.DoubleSide;water.castShadow=false;water.renderOrder=-10;curve.waterSurface=water;return curve;}
 // East-facing dam: mountain water is retained to the West and released toward the East.
 const lakeGround=box(15,3.5,11,'#b9c9c5',-43,1.6,-9,hydro);const reservoirFinish=waterMaterial.clone();const reservoirSurface=box(12.6,.12,9.2,reservoirFinish,-42.3,3.45,-9,hydro);reservoirSurface.name='Reservoir surface';reservoirSurface.renderOrder=-10;for(const z of[-14.1,-3.9])box(15,1,.55,'#c9d8d6',-43,3.5,z,hydro);
 box(1.15,4.9,12.4,'#e2eced',-35,2.3,-9,hydro);box(1.5,.25,12.8,'#faffff',-35,4.9,-9,hydro);for(const z of[-15,-12.3,-10.1,-7.9,-5.7,-3])box(1.8,4.6,.24,'#cadade',-34.5,2.15,z,hydro);
@@ -2451,8 +2451,29 @@ function mountedNameboard(asset,parent,x,y,z,yaw=0,depth=.125){
  return panel;
 }
 function westSign(parent,text,x,y,z,width=8){return mountedNameboard(industrialSign(text,width),parent,x,y,z,-Math.PI/2);}
-// Match existing compounds: complete walls, capped posts, green verge and evenly spaced trees.
-function factoryCompound(parent,z,west=102.85){const north=z-12.5,south=parent.userData.compoundSouth??z+12.5,depth=south-north,centre=(north+south)/2;function wall(w,d,x,pz){boundaryBox(w,1.35,d,'#eff8fb',x,.8,pz,parent);const cap=box(w+.04,.1,d+.04,'#ff718a',x,1.525,pz,parent);if(parent===groups.welding&&pz===south){cap.name='Welding south wall cap at coastal grass';cap.userData.southCompoundCap=true;}}wall(.2,depth,156,centre);for(const pz of[north,south])wall(+(156-west).toFixed(4),.2,(156+west)/2,pz);for(const [lo,hi]of[[north,z-4],[z+4,south]]){wall(.2,hi-lo,west,(lo+hi)/2);box(1.8,.04,hi-lo,'#85cd93',104.9,-.02,(lo+hi)/2,parent);}box(1.8,.04,depth+2,'#85cd93',157,-.02,centre,parent);for(const pz of[north-1,south+1])box(52,.04,1.8,'#85cd93',131,-.02,pz,parent);for(const pz of[north,south])for(const x of[west,118.5,131,143.5,156])box(.35,1.65,.35,'#f8faff',x,.92,pz,parent);for(let x=108.5;x<156;x+=5){tree(x,north-.65,.72);tree(x,south+.65,.72);}for(let pz=north+2.5;pz<=south-2.5;pz+=5){tree(157,pz,.7);if(Math.abs(pz-z)>5)tree(104.9,pz,.7);}}
+// The north edge of Steel Works ends at the edge of the map, including the caps.
+function factoryCompound(parent,z,west=102.85){
+ const edgeLot=parent===groups.steel;
+ const north=parent.userData.compoundNorth??z-12.5,south=parent.userData.compoundSouth??z+12.5;
+ const depth=south-north,centre=(north+south)/2;
+ function wall(w,d,x,pz){
+  boundaryBox(w,1.35,d,'#eff8fb',x,.8,pz,parent);
+  const cap=box(w+.04,.1,d+.04,'#ff718a',x,1.525,pz,parent);
+  if(parent===groups.welding&&pz===south){cap.name='Welding south wall cap at coastal grass';cap.userData.southCompoundCap=true;}
+ }
+ wall(.2,depth,156,centre);
+ for(const pz of[north,south])wall(+(156-west).toFixed(4),.2,(156+west)/2,pz);
+ for(const [lo,hi]of[[north,z-4],[z+4,south]]){
+  wall(.2,hi-lo,west,(lo+hi)/2);
+  box(1.8,.04,hi-lo,'#85cd93',104.9,-.02,(lo+hi)/2,parent);
+ }
+ const eastStart=edgeLot?northDistrictEdge:north-1;
+ box(1.8,.04,south+1-eastStart,'#85cd93',157,-.02,(eastStart+south+1)/2,parent);
+ for(const pz of edgeLot?[south+1]:[north-1,south+1])box(52,.04,1.8,'#85cd93',131,-.02,pz,parent);
+ for(const pz of[north,south])for(const x of[west,118.5,131,143.5,156])box(.35,1.65,.35,'#f8faff',x,.92,pz,parent);
+ for(let x=108.5;x<156;x+=5){if(!edgeLot)tree(x,north-.65,.72);tree(x,south+.65,.72);}
+ for(let pz=north+2.5;pz<=south-2.5;pz+=5){tree(157,pz,.7);if(Math.abs(pz-z)>5)tree(104.9,pz,.7);}
+}
 
 await bootStep(73,'Building the station and industrial districts');
 const chimneySources=[],factorySmoke=[];
@@ -2462,7 +2483,7 @@ function roofChimney(parent,x,z,height,roofY){hollowChimney(.5,height,'#edf7fb',
 const factoryBuildings=[];
 function factoryRoofHeight(z,center,d,h){return h+.15+1.4*(1-Math.min(1,Math.abs(z-center)/(d/2)));}
 const shutterCanvas=document.createElement('canvas');shutterCanvas.width=128;shutterCanvas.height=256;const shutterCtx=shutterCanvas.getContext('2d');shutterCtx.fillStyle='#91acbd';shutterCtx.fillRect(0,0,128,256);for(let y=8;y<256;y+=24){shutterCtx.fillStyle='#b5cbd7';shutterCtx.fillRect(0,y,128,2);}const shutterMaterial=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(shutterCanvas),color:'#ffffff',roughness:.7,side:THREE.FrontSide});
-function westFactory(parent,z,w,d,h,title){const buildingX=116+w/2,west=102.85,south=parent===groups.welding?43.43:z+12.5,north=z-12.5,compoundDepth=south-north,compoundZ=(north+south)/2,compoundWidth=+(156-west).toFixed(4),compoundCentre=(156+west)/2;Object.assign(parent.userData,{compoundWest:west,compoundSouth:south});box(compoundWidth,.2,compoundDepth,'#f5fbfe',compoundCentre,.02,compoundZ,parent);pavedBox(compoundWidth-.6,.025,compoundDepth-.6,'#dfedf3',compoundCentre,.135,compoundZ,parent);masonryBox(w,h,d,'#f8faff',buildingX,h/2+.15,z,parent);
+function westFactory(parent,z,w,d,h,title){const buildingX=116+w/2,west=102.85,south=parent===groups.welding?43.43:z+12.5,north=parent===groups.steel?northDistrictEdge+.175:z-12.5,compoundDepth=south-north,compoundZ=(north+south)/2,compoundWidth=+(156-west).toFixed(4),compoundCentre=(156+west)/2;Object.assign(parent.userData,{compoundWest:west,compoundNorth:north,compoundSouth:south});box(compoundWidth,.2,compoundDepth,'#f5fbfe',compoundCentre,.02,compoundZ,parent);pavedBox(compoundWidth-.6,.025,compoundDepth-.6,'#dfedf3',compoundCentre,.135,compoundZ,parent);masonryBox(w,h,d,'#f8faff',buildingX,h/2+.15,z,parent);
 // Low-pitch gable roof with solid ends and fine standing seams.
 const roofShape=new THREE.Shape();roofShape.moveTo(-d/2-.2,h+.15);roofShape.lineTo(0,h+1.55);roofShape.lineTo(d/2+.2,h+.15);roofShape.closePath();const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:w+.4,bevelEnabled:false,steps:1});roofGeo.rotateY(-Math.PI/2);roofGeo.translate(116+w+.2,0,z);const roof=part(roofGeo,architecturalWhite,0,0,0,parent);roof.userData.factoryRoof=true;factoryBuildings.push({parent,center:buildingX,z,w,d,h,roof});
 for(let x=116;x<=116+w;x+=3.5){beam([x,h+.2,z-d/2-.2],[x,h+1.6,z],.025,'#eff8fb',parent);beam([x,h+1.6,z],[x,h+.2,z+d/2+.2],.025,'#eff8fb',parent);}
@@ -2547,6 +2568,116 @@ const steelVehicleWindowMaterial=new THREE.MeshStandardMaterial({toneMapped:fals
 const industrialDeliveryTrucks=[];
 function steelTruck(x,z,parent){const g=new THREE.Group();g.name='Steel district delivery truck';g.userData.industrialDeliveryTruck=true;g.scale.x=.9;g.position.set(x,.1475,z);g.rotation.y=-Math.PI/2;parent.add(g);const chassis=box(1.1,.18,4.6,'#7594a3',0,.48,0,g);chassis.name='Inset non-overlapping truck chassis';chassis.userData.truckChassis=true;box(1.25,.95,1.1,'#ff718a',0,.98,1.65,g).userData.carPaint=true;const windshield=part(new THREE.PlaneGeometry(.98,.4),steelVehicleWindowMaterial,0,1.16,2.28,g);windshield.name='Separated truck windshield';windshield.castShadow=false;for(const side of[-1,1]){const window=part(new THREE.PlaneGeometry(.65,.36),steelVehicleWindowMaterial,side*.695,1.16,1.65,g);window.rotation.y=side*Math.PI/2;window.name='Separated truck side window';window.castShadow=false;}box(.6,.22,.025,'#3a5363',0,.75,2.26,g);for(const side of[-1,1])box(.2,.1,.035,'#fff2c3',side*.43,.75,2.30,g);box(1.25,1.55,2.8,'#edf6fa',0,1.26,-.55,g).userData.carPaint=true;box(1.28,.09,2.85,'#c8dde7',0,2.07,-.55,g).userData.carPaint=true;for(const dx of[-.64,.64])for(const dz of[-1.55,-.2,1.55]){const wheel=cyl(.25,.14,'#4f6c7b',dx,.25,dz,g);wheel.rotation.z=Math.PI/2;}for(const side of[-1,1])box(.025,.08,2.7,'#b5cdd9',side*.70,.7,-.55,g);g.traverse(m=>{if(m.isMesh)m.receiveShadow=false;});industrialDeliveryTrucks.push(g);return g;}
 steelTruck(111,-11.4,warehouse);steelTruck(111,1.4,warehouse);steelTruck(111,-39.8,steel);
+// Steel Works goods yard. All placements use the factory's local coordinates.
+function steelGoodsYard(){
+ const ground=.1475, back=steel.userData.compoundNorth, dock=back+6.55;
+ const yard=new THREE.Group();yard.name='Steel Works north yard';
+ yard.position.y=ground;steel.add(yard);
+ // Batch the repeated frames, cartons, tape and small fittings by finish.
+ const batches=new Map(),matrix=new THREE.Matrix4();
+ function block(w,h,d,color,x,y,z,angle=0){
+  if(!batches.has(color))batches.set(color,[]);
+  matrix.makeRotationZ(angle).scale(new THREE.Vector3(w,h,d)).setPosition(x,y,z);
+  batches.get(color).push(matrix.clone());
+ }
+ const trim='#e6eef4',slate='#49667a',beamOrange='#ec9754',wood='#b38961';
+ const kraft=['#d5aa76','#e1bf91','#c89561','#eaca98'];
+ function carton(x,y,z,w,h,d,variant){
+  block(w,h,d,kraft[variant%4],x,y+h/2,z);
+  block(.078,h+.008,d+.012,'#f6d59f',x,y+h/2,z);
+  if(variant%3!==1)block(.18,.115,.015,'#fff4da',x+w*.26,y+h*.58,z+d/2+.004);
+ }
+ function pallet(x,z,rows){
+  for(const dx of[-1,0,1])block(.15,.12,1.16,wood,x+dx,.06,z);
+  block(2.48,.075,1.18,'#c59a6c',x,.1575,z);
+  for(let j=0;j<rows;j++)for(let k=0;k<3;k++)carton(x+(k-1)*.803,.195+j*.46,z,.77,.455,1.08,j+k+rows);
+ }
+ function rack(x,z,offset){
+  const pitch=2.62;
+  for(let i=-2;i<=2;i++)for(const side of[-1,1]){
+   const xx=x+pitch*i,zz=z+side*.735;
+   block(.098,3.45,.10,slate,xx,1.725,zz);
+   block(.17,.29,.17,'#f6bc52',xx,.145,zz);
+  }
+  for(let j=0;j<3;j++){
+   const y=.18+j*1.095;
+   block(pitch*4,.085,1.41,'#8798a2',x,y,z);
+   for(const side of[-1,1])block(pitch*4+.1,.12,.065,beamOrange,x,y,z+side*.808);
+   for(let i=0;i<4;i++){
+    const xx=x+(i-1.5)*pitch,v=i+offset+j*3;
+    if(v%8===3)continue;
+    block(2.33,.10,1.27,wood,xx,y+.094,z);
+    const count=v%2?3:2,step=2.28/count;
+    for(let k=0;k<count;k++)carton(xx+(k-(count-1)/2)*step,y+.144,z,step-.044,.57+.092*(v%3),1.17,v+k);
+   }
+  }
+  for(let i=-2;i<2;i++)for(const s of[-1,1]){
+   const xx=x+(i+.5)*pitch;
+   block(Math.hypot(pitch,1.98),.05,.05,slate,xx,1.42,z-.753,s*Math.atan2(1.98,pitch));
+  }
+ }
+ // Two open-front loading sheds, with a recessed bay beside each roller door.
+ for(const [cx,label,side] of [[119.2,'WAREHOUSE 01',-1],[133.8,'WAREHOUSE 02',1]]){
+  const shed=new THREE.Group();shed.name=label;shed.position.set(cx,0,dock);yard.add(shed);
+  const wall='#cb8091',half=6,depth=5.8,h=3.8;
+  masonryBox(12,h,.16,wall,0,h/2,-depth+.08,shed);
+  for(const s of[-1,1]){
+   masonryBox(.16,h,depth-.16,wall,s*(half-.08),h/2,(-depth+.16)/2,shed);
+   for(let k=0;k<=4;k++)block(.11,h,.10,trim,cx+s*6,h/2,dock-.06-k*1.41);
+  }
+  // Project the roof seams down each slope, including the overhanging eaves.
+  const slope=Math.atan2(1.08,6.25);
+  for(const s of[-1,1]){
+   const sheet=box(Math.hypot(6.25,1.08),.115,depth+.55,architecturalWhite,s*3.125,h+.54,-depth/2,shed);
+   sheet.rotation.z=-s*slope;sheet.userData.factoryRoof=true;
+   block(.12,.17,depth+.55,trim,cx+s*6.25,h-.04,dock-depth/2);
+  }
+  block(.16,.105,depth+.6,trim,cx,h+1.1,dock-depth/2);
+  const triangle=new THREE.Shape();triangle.moveTo(-6,h);triangle.lineTo(0,h+1.04);triangle.lineTo(6,h);triangle.closePath();
+  for(const z of[-depth,0])part(new THREE.ExtrudeGeometry(triangle,{depth:.12,bevelEnabled:false}),wall,0,0,z-.08,shed);
+  for(const x of[-5.3,0,5.3])masonryBox(x===0?2.8:1.4,3.0,.16,wall,x,1.5,-.08,shed);
+  masonryBox(12,.8,.16,wall,0,3.4,-.08,shed);
+  mountedNameboard(industrialSign(label,4.3,{maxHeight:.55}),shed,0,3.53,.04,0);
+  for(const s of[-1,1]){
+   const x=cx+s*3;
+   for(const edge of[-1,1]){
+    block(.14,3.10,.17,trim,x+edge*1.62,1.55,dock+.035);
+    block(.135,.68,.135,'#efb444',x+edge*1.56,.34,dock+.51);
+    block(.14,.105,.14,slate,x+edge*1.56,.46,dock+.51);
+    block(.055,.013,5.23,'#d8b453',x+edge*1.41,.009,dock+3.21);
+   }
+   block(3.52,.12,.68,slate,x,3.09,dock+.23);
+   block(2.96,.09,.56,trim,x,3.18,dock+.23);
+   const open=s!==side,drop=open?.65:3;
+   part(new THREE.PlaneGeometry(3.2,drop),shutterMaterial,s*3,3-drop/2,-.09,shed);
+   block(3.23,.072,.16,slate,x,3-drop+.036,dock-.045);
+   if(open){
+    block(3.35,3,.11,'#54697b',x,1.5,dock-2.36);
+    pallet(x,dock-1.19,3);
+    pallet(x,dock+1.05,2);
+   }else{
+    block(3,.19,.44,slate,x,.095,dock+.215);
+    const truck=steelTruck(x,dock+2.61,steel);truck.rotation.y=0;
+   }
+  }
+ }
+ rack(148,back+1.73,0);rack(148,back+6.4,4);
+ pallet(152.43,-47.6,3);pallet(149.41,-47.6,2);
+ pallet(105.26,back+1.76,3);pallet(108.26,back+1.76,2);
+ for(const x of[105.45,108.65]){
+  steelTruck(x,back+6.16,steel).rotation.y=0;
+  for(const s of[-1,1])block(.055,.013,5.55,'#d8b453',x+s*1.29,.009,back+6.16);
+  block(2.62,.014,.055,'#d8b453',x,.009,back+3.38);
+ }
+ const unit=new THREE.BoxGeometry(1,1,1);
+ for(const [color,poses] of batches){
+  const batch=new THREE.InstancedMesh(unit,material(color),poses.length);
+  poses.forEach((pose,i)=>batch.setMatrixAt(i,pose));
+  batch.name='Steel yard fittings';batch.userData.rigidInstances=true;
+  batch.castShadow=batch.receiveShadow=true;yard.add(batch);
+ }
+}
+steelGoodsYard();
 // Checkpoint six: a compact oil refinery, contained by the original compound.
 const welding=groups.welding;welding.name='Oil refinery';welding.position.x=6;
 Object.assign(welding.userData,{industrialRole:'oilRefinery',compoundWest:102.85,compoundSouth:43.43});
@@ -3468,11 +3599,15 @@ const northRoadVehicles=[];
 for(let d=8;d<airportRoadRoute.getLength()-8;d+=12){const t=d/airportRoadRoute.getLength(),p=airportRoadRoute.getPointAt(t),v=airportRoadRoute.getTangentAt(t),side=new THREE.Vector3(-v.z,0,v.x).normalize(),sign=Math.floor(d/12)%2?1:-1;const inset=p.x>-50?2.28:2.05;streetLamp(p.x+side.x*sign*inset,p.z+side.z*sign*inset,p.x>-50?-.012:-.03,-side.x*sign,-side.z*sign,()=>-.03,(px,pz)=>1-THREE.MathUtils.smoothstep(Math.abs((px-p.x)*side.x+(pz-p.z)*side.z),1.35,1.75));}
 for(let d=7;d<airportRoadRoute.getLength()-10;d+=10){const p=airportRoadRoute.getPointAt(d/airportRoadRoute.getLength()),v=airportRoadRoute.getTangentAt(d/airportRoadRoute.getLength()),side=new THREE.Vector3(-v.z,0,v.x).normalize();for(const sign of[-1,1]){const x=p.x+side.x*sign*3.2,z=p.z+side.z*sign*3.2;if(x< -97||x>57.5||northwestPassPeaks.some(peak=>Math.hypot(x-peak.x,z-peak.z)<peak.r*1.12+.8))continue;tree(x,z,.62);}}
 
-const factoryLightSites=[{name:'Hydrogen plant',x1:33.5,z1:-21.75,x2:54.5,z2:-4.75,tx:44,tz:-13.25},{name:'Power plant',x1:33,z1:8,x2:51,z2:23,tx:42,tz:15.5},{name:'Carbon capture',x1:32.7,z1:28.6,x2:51.3,z2:42.3,tx:42,tz:35.5},{name:'Steel plant',x1:114,z1:-45.5,x2:160,z2:-24.5,tx:137,tz:-35},{name:'Steel processing',x1:114,z1:-15.5,x2:160,z2:5.5,tx:137,tz:-5},{name:'Oil refinery',x1:114,z1:14.5,x2:160,z2:35.5,tx:137,tz:25},{name:'Ammonia plant',x1:45.5,z1:53,x2:117.5,z2:74,tx:81.5,tz:62},{name:'Hydro powerhouse',x1:-51,z1:-20,x2:-43,z2:-16,tx:-47,tz:-18}];
+const factoryLightSites=[{name:'Hydrogen plant',x1:33.5,z1:-21.75,x2:54.5,z2:-4.75,tx:44,tz:-13.25},{name:'Power plant',x1:33,z1:8,x2:51,z2:23,tx:42,tz:15.5},{name:'Carbon capture',x1:32.7,z1:28.6,x2:51.3,z2:42.3,tx:42,tz:35.5},{name:'Steel plant',x1:111.5,z1:-44.15,x2:160,z2:-24.5,tx:137,tz:-35},{name:'Steel processing',x1:114,z1:-15.5,x2:160,z2:5.5,tx:137,tz:-5},{name:'Oil refinery',x1:114,z1:14.5,x2:160,z2:35.5,tx:137,tz:25},{name:'Ammonia plant',x1:45.5,z1:53,x2:117.5,z2:74,tx:81.5,tz:62},{name:'Hydro powerhouse',x1:-51,z1:-20,x2:-43,z2:-16,tx:-47,tz:-18}];
 factoryLightSites.push({name:'Hydrogen refuelling',tx:16,tz:34.5});const threeSidedLighting={'Hydrogen plant':[[33.5,-21.75],[54.5,-13.25],[53.2,-4.25]],'Power plant':[[33,8],[51,18.2],[42,23.5]],'Carbon capture':[[32.7,28.6],[51.3,35.2],[48.5,42.6]],'Hydrogen refuelling':[[27.2,34.5],[16,26],[2.5,34.5]]};
 // Use the forecourt's twin-head fixture on the right side of the office entrance.
 factoryLightSites.push({name:'Energy Operations',positions:[[-3.35,40.88]],tx:-7.35,tz:39.35,ty:.96,ground:-.03,height:5.12,poolSize:5.75,poolY:.078,intensityScale:.29});
 factoryLightSites.push({name:'Energy Operations rear parking',positions:[[-12.48,30.42]],tx:-8.2,tz:31.47,ty:.45,ground:-.03,height:4.85,poolSize:6.55,poolY:.082,intensityScale:.30});
+// Point the two yard lights along the clear lane in front of the docks.
+factoryLightSites.push({name:'Steel Works loading lane',positions:[[116.85,-44.1],[160.8,-51.35]],tx:137,tz:-46.55,ground:.1475,height:5.75,poolSize:9.4,poolY:.17,intensityScale:.51});
+for(const x of [119.2,133.8])for(const side of [-1,1])
+ box(1.75,.05,.11,floodLampMaterial,x+side*3,3.19,steel.userData.compoundNorth+6.95,steel);
 for(const site of factoryLightSites){
  const threeSides=threeSidedLighting[site.name],positions=site.positions??threeSides??[[site.x1,site.z1],[site.x2,site.z2]];
  const ground=site.ground??(site.name==='Ammonia plant'?.19:.16),height=site.height??(site.name==='Hydro powerhouse'?5.5:7);
@@ -5432,7 +5567,77 @@ function separateLocationBadges(){
 }
 function updateDirections(dt=1/60){for(const p of compassPoints){const pos=new THREE.Vector3(p.x,p.y??.15,p.z).project(camera);placeScreenLabel(p.el,(pos.x*.5+.5)*innerWidth,(-pos.y*.5+.5)*innerHeight,true,dt);p.el.style.display=pos.z>1||pos.z< -1?'none':'';}}
 // Outline view shares the scene and follows existing moving objects.
-const outlineMovingRoots=new Set([shoreLife,officeCars,flame,...stationEntranceSigns.map(s=>s.pivot),...stationEscalators.map(e=>e.treads),...rotors,...captureFans,...cars.map(c=>c.group),...northRoadVehicles.map(v=>v.group),...fishingBoats.map(b=>b.group),...hydrogenTrucks,...refuellingVisits.map(v=>v.car),...freightTrains,...harbourVehicles.map(v=>v.group),...harbourParkedTrucks,...airportPlanes,...bridgeJoints,...runwayLightBulbs.map(b=>b.mesh),bridgeTerminalStub,bridgeTerminalArm,jetBridgeArm,jetBridgeCab,ammoniaShip,...harbourTugs.map(t=>t.group),...factorySmoke.map(s=>s.puff),...flowRoutes.flatMap(r=>r.pulses),...waterBubbles.map(b=>b.mesh),...waterStreaks.map(s=>s.mesh),...shoreWaves.map(w=>w.mesh),airportFlag,stationFlag,...stationClockFaces.flatMap(f=>[f.userData.hour,f.userData.minute,f.userData.second])]);
+// The two higher circuits clear the stacks. Smaller birds follow the tree lines below.
+const cityBirds=[];
+{
+ const path=points=>new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),true,'centripetal');
+ const coast=path([[5,5.5,49],[14,5.1,51],[26,5.7,49.8],[29,6.5,43],[24,7.9,36],[13,7.2,35],[5.6,6.2,39]]);
+ const works=path([[106,6.3,-44],[107,6.7,-32],[112,5.6,-24],[120,5.1,-21],[129,6.5,-23.5],[124,10.6,-31],[116,8,-44],[109,6.6,-49]]);
+ const skyline=path([[102,14,-22],[115,13,-35],[120,12.5,-48],[135,12,-51],[156,14,-46],[156,15,-25],[144,14,-14],[124,13,-17]]);
+ const estuary=path([[-14,12,50],[2,11,39],[14,10.4,32],[34,12,35],[43,13.5,48],[28,10.5,58],[4,11,61]]);
+ const feather=color=>new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.88,flatShading:true});
+ const brown=feather('#674133'),soot=feather('#392b32'),bone=feather('#fff4dc');
+ const slate=feather('#233d5c'),cobalt=feather('#366183'),rust=feather('#e08b61');
+ const form=new THREE.IcosahedronGeometry(1,1);
+ function bird(route,phase,trips,size,large=false,offset=0){
+  const body=new THREE.Group(),wings=[];
+  body.name=large?'Soaring eagle':'Treetop swallow';
+  body.scale.setScalar(size);scene.add(body);
+  const plumage=large?brown:slate,tip=large?soot:cobalt;
+  function oval(c,x,y,z,sx,sy,sz){
+   const m=part(form,c,x,y,z,body);m.scale.set(sx,sy,sz);
+  }
+  // Forward is local +Z. Each feather panel has its own shoulder or wrist pivot.
+  function panel(parent,c,side,points){
+   const shape=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(side*x,-z)));
+   const face=new THREE.ShapeGeometry(shape);face.rotateX(-Math.PI/2);
+   return part(face,c,0,0,0,parent);
+  }
+  oval(plumage,0,.01,0,.118,.112,.365);
+  oval(large?bone:slate,0,.068,.29,.096,.091,.133);
+  if(!large)oval(bone,0,-.047,.06,.102,.081,.251);
+  const bill=part(new THREE.ConeGeometry(.047,.14,6),large?'#efaa39':rust,0,.049,.445,body);
+  bill.rotation.x=Math.PI*.55;
+  for(const side of [-1,1]){
+   if(large)oval('#262433',side*.082,.084,.339,.017,.018,.018);
+   panel(body,large?bone:slate,side,large?[[0,-.18],[.079,-.21],[.151,-.478],[.065,-.505],[0,-.509]]:[[0,-.18],[.056,-.17],[.195,-.58],[0,-.346]]);
+   const arm=new THREE.Group(),hand=new THREE.Group();
+   arm.position.set(.072*side,.047,.015);body.add(arm);
+   hand.position.set(.463*side,.005,0);arm.add(hand);
+   panel(arm,plumage,side,[[0,.146],[.25,.2],[.465,.162],[.465,-.15],[.20,-.209],[0,-.166]]);
+   panel(hand,tip,side,large?
+    [[0,.163],[.23,.13],[.478,.062],[.272,.04],[.513,-.026],[.278,-.041],[.485,-.121],[.254,-.102],[.417,-.19],[.215,-.157],[.307,-.226],[.106,-.2],[0,-.148]]:
+    [[0,.162],[.235,.064],[.504,-.22],[.155,-.159],[0,-.15]]);
+   wings.push({arm,hand,side});
+  }
+  cityBirds.push({body,wings,route,phase,trips,large,offset});
+ }
+ bird(coast,.04,7,.345);bird(coast,.068,7,.38,false,.62);bird(coast,.015,7,.33,false,-.43);
+ bird(works,.22,6,.37);bird(works,.253,6,.34,false,.65);
+ bird(skyline,.21,4,1.05,true);bird(estuary,.36,4,.96,true);
+}
+function updateBirds(seconds){
+ const tau=2*Math.PI,cycle=seconds/128;
+ for(const {body,wings,route,phase,trips,large,offset} of cityBirds){
+  const u=(phase+cycle*trips)%1;
+  const heading=route.getTangentAt(u),ahead=route.getTangentAt((u+.018)%1);
+  const turn=heading.z*ahead.x-heading.x*ahead.z;
+  const rhythm=tau*(phase*11+cycle*(large?156:393));
+  const flapping=THREE.MathUtils.smoothstep(Math.sin(tau*(cycle*(large?13:32)+phase*9)),large?.54:-.72,.94);
+  const sweep=(large?.47:.78)*flapping;
+  route.getPointAt(u,body.position);
+  body.position.x+=offset*heading.z;
+  body.position.z-=offset*heading.x;
+  body.position.y+=offset*.38+.10*Math.sin(tau*(cycle*31+phase*13))-.056*sweep*Math.sin(rhythm);
+  body.rotation.set(-Math.asin(heading.y),Math.atan2(heading.x,heading.z),-THREE.MathUtils.clamp(turn*1.23,-.59,.59),'YXZ');
+  for(const {arm,hand,side} of wings){
+   arm.rotation.z=side*(.142+sweep*Math.sin(rhythm));
+   hand.rotation.z=side*(-.113+.51*sweep*Math.sin(rhythm-.87));
+  }
+ }
+}
+updateBirds(0);
+const outlineMovingRoots=new Set([...cityBirds.map(b=>b.body),shoreLife,officeCars,flame,...stationEntranceSigns.map(s=>s.pivot),...stationEscalators.map(e=>e.treads),...rotors,...captureFans,...cars.map(c=>c.group),...northRoadVehicles.map(v=>v.group),...fishingBoats.map(b=>b.group),...hydrogenTrucks,...refuellingVisits.map(v=>v.car),...freightTrains,...harbourVehicles.map(v=>v.group),...harbourParkedTrucks,...airportPlanes,...bridgeJoints,...runwayLightBulbs.map(b=>b.mesh),bridgeTerminalStub,bridgeTerminalArm,jetBridgeArm,jetBridgeCab,ammoniaShip,...harbourTugs.map(t=>t.group),...factorySmoke.map(s=>s.puff),...flowRoutes.flatMap(r=>r.pulses),...waterBubbles.map(b=>b.mesh),...waterStreaks.map(s=>s.mesh),...shoreWaves.map(w=>w.mesh),airportFlag,stationFlag,...stationClockFaces.flatMap(f=>[f.userData.hour,f.userData.minute,f.userData.second])]);
 for(const source of factorySmoke)source.puff.userData.outlineExcluded=true;
 for(const node of[...flowRoutes.flatMap(r=>r.pulses),...waterBubbles.map(b=>b.mesh),...waterStreaks.map(s=>s.mesh),airportFlag,stationFlag,lightPools])node.userData.outlineExcluded=true;
 // Apply to the actual sign materials, including clones used by animated vehicles.
@@ -5736,6 +5941,17 @@ function applyOpeningFocus(){
    camera.position.sub(controls.target).multiplyScalar(Math.max(1,1.2/camera.aspect)).add(controls.target);
    break;
   }
+  case 'birds': {
+   controls.target.set(14.0,6.05,44.6);
+   camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(-4,11.6,29),Math.max(1,1.65/camera.aspect));
+   break;
+  }
+  case 'steel-yard': {
+   const wide=camera.aspect>=1.1;
+   controls.target.set(wide?128:135,1.35,-49.75);
+   camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(-14,56,30),Math.max(.93,1.81/camera.aspect));
+   break;
+  }
   case 'steel-roof': {
    const wide=camera.aspect>=1.1;
    controls.target.set(135,8,wide?-8.5:-5);
@@ -5781,7 +5997,7 @@ function updateClouds(seconds){
 let immersiveCity=null;
 function advanceImmersiveWorld(now,dt){
  hydrogenTravel.value+=dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);
- updateClouds(now*.001);for(const rotor of rotors)if(rotor.userData.active)rotor.rotation.z-=dt*rotor.userData.rotationSpeed;
+ updateClouds(now*.001);updateBirds(now*.001);for(const rotor of rotors)if(rotor.userData.active)rotor.rotation.z-=dt*rotor.userData.rotationSpeed;
  updateTraffic(dt);updateNorthernTraffic(dt);updateRefuelling(dt);updateHarbourTraffic(dt);
  updateTrain(dt);updateAirport(dt);updateHarbour(now);updateSea(now);updateFactorySmoke(now);updateWater(dt);updateStationEntranceSigns(now);
  updateStationEscalators(dt);updateStationFlag(now);updateAirportFlag(now);updateStationClock();
@@ -5981,7 +6197,7 @@ beachFinish.userData.inkStyle='flat';
 wireframeView?.bindSurfaces();
 
 await finishBoot();
-function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sunlitWater.value=dayNightState.daylight;const dt=last===null?0:Math.max(0,Math.min((now-last)/1000,.05));last=now;if(immersiveCity?.render(now,dt,frame))return;hydrogenTravel.value += dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);const motionNow=now;updateClouds(now*.001);if(tween){tween.elapsed+=dt;const t=Math.min(tween.elapsed/tween.duration,1);applyCameraFlight(tween,t);if(t===1){tween=null;cameraPanStart=now;}}updateTraffic(dt);updateNorthernTraffic(dt);rotors.forEach(r=>{if(r.userData.active)r.rotation.z-=dt*r.userData.rotationSpeed;});updateCityTour(dt);updateKeyboardNavigation(dt);if(followPreview)trackPreview(motionNow*.001);if(!tween&&cameraPanStart!==null&&now>=cameraPanStart){controls.autoRotate=true;controls.autoRotateSpeed=.15*THREE.MathUtils.smoothstep(now-cameraPanStart,0,1800);if(now-cameraPanStart>=1800)cameraPanStart=null;}if(pendingDetailNavigation&&pendingDetailPan){pendingDetailPan.elapsed+=dt;panCityTourCheckpoint(pendingDetailPan.elapsed);}else if(pendingDetailNavigation&&pendingDetailPose){camera.position.copy(pendingDetailPose.position);controls.target.copy(pendingDetailPose.target);}if(tween||cityTour.playing||pendingDetailPan||pendingDetailPose){clearCameraInertia();camera.lookAt(controls.target);}else{const autoRotate=controls.autoRotate;controls.autoRotate=false;controls.update(dt);controls.autoRotate=autoRotate;updateIdleCameraPan(dt);}camera.updateMatrixWorld(true);updateZoneFocus();zones.forEach((z,i)=>{v.set(z.x,z.y,z.z).project(camera);if(activeLocationBadge?.node!==z.el){placeScreenLabel(z.el,(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0),false,dt);z.el.style.display=v.z>1?'none':'';}if(selected===i){const detail=document.querySelector('#detail'),cardHeight=detail.offsetHeight||220,cardInset=(detail.offsetWidth||280)/2+16;placeScreenLabel(detail,Math.max(cardInset,Math.min(innerWidth-cardInset,(v.x*.5+.5)*innerWidth)),Math.max(cardHeight+16,Math.min(innerHeight-16,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0))));const cameraTravelling=!!tween||cityTour.playing&&cityTour.phase!=='panning'&&cityTour.phase!=='closing';detail.style.visibility=v.z>1||cameraTravelling?'hidden':'visible';if(v.z<=1&&!cameraTravelling&&cityTour.phase!=='closing')animateDetailEntrance();}});separateLocationBadges();updateRefuelling(dt);updateTrain(dt);updateStationEscalators(dt);updateStationEntranceSigns(motionNow);updateStationClock();if(now-lastDayNightUpdate>1000){updateDayNight();lastDayNightUpdate=now;}updateStationFlag(motionNow);updateAirportFlag(motionNow);updateAirport(dt);updateRunwayLights(dt);updateCaptureFans(dt);updateHarbour(motionNow);updateHarbourTraffic(dt);updateSea(motionNow);updateFactorySmoke(motionNow);updateWater(dt);updateWaterBubbles(dt);updateCurrent(dt);updateDirections(dt);if(dt>0){cameraMotionVelocity.copy(camera.position).sub(previousCameraPose).divideScalar(dt);cameraTargetVelocity.copy(controls.target).sub(previousCameraTarget).divideScalar(dt);}previousCameraPose.copy(camera.position);previousCameraTarget.copy(controls.target);renderer.render(scene,camera);}startWorldAnimation();if(!globalThis.atlasBoot)cameraPanStart=performance.now();window.atlas={scene,camera,controls,select,reset,setView:setSceneView,cycleView:cycleSceneView,wireframe:wireframeView,cityTour,startCityTour,stopCityTour,zones,panels,rotors,cars,flowRoutes,mergedConduitCount,hydrogenTrucks,stationTrain,trainService,freightTrains,airportPlane,airportPlanes,airportService,lightingState:dayNightState,startup:cityAssembly,northRoadVehicles,getPerformanceInfo:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,staticBatchStats})};
+function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sunlitWater.value=dayNightState.daylight;const dt=last===null?0:Math.max(0,Math.min((now-last)/1000,.05));last=now;if(immersiveCity?.render(now,dt,frame))return;hydrogenTravel.value += dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);const motionNow=now;updateClouds(now*.001);updateBirds(now*.001);if(tween){tween.elapsed+=dt;const t=Math.min(tween.elapsed/tween.duration,1);applyCameraFlight(tween,t);if(t===1){tween=null;cameraPanStart=now;}}updateTraffic(dt);updateNorthernTraffic(dt);rotors.forEach(r=>{if(r.userData.active)r.rotation.z-=dt*r.userData.rotationSpeed;});updateCityTour(dt);updateKeyboardNavigation(dt);if(followPreview)trackPreview(motionNow*.001);if(!tween&&cameraPanStart!==null&&now>=cameraPanStart){controls.autoRotate=true;controls.autoRotateSpeed=.15*THREE.MathUtils.smoothstep(now-cameraPanStart,0,1800);if(now-cameraPanStart>=1800)cameraPanStart=null;}if(pendingDetailNavigation&&pendingDetailPan){pendingDetailPan.elapsed+=dt;panCityTourCheckpoint(pendingDetailPan.elapsed);}else if(pendingDetailNavigation&&pendingDetailPose){camera.position.copy(pendingDetailPose.position);controls.target.copy(pendingDetailPose.target);}if(tween||cityTour.playing||pendingDetailPan||pendingDetailPose){clearCameraInertia();camera.lookAt(controls.target);}else{const autoRotate=controls.autoRotate;controls.autoRotate=false;controls.update(dt);controls.autoRotate=autoRotate;updateIdleCameraPan(dt);}camera.updateMatrixWorld(true);updateZoneFocus();zones.forEach((z,i)=>{v.set(z.x,z.y,z.z).project(camera);if(activeLocationBadge?.node!==z.el){placeScreenLabel(z.el,(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0),false,dt);z.el.style.display=v.z>1?'none':'';}if(selected===i){const detail=document.querySelector('#detail'),cardHeight=detail.offsetHeight||220,cardInset=(detail.offsetWidth||280)/2+16;placeScreenLabel(detail,Math.max(cardInset,Math.min(innerWidth-cardInset,(v.x*.5+.5)*innerWidth)),Math.max(cardHeight+16,Math.min(innerHeight-16,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0))));const cameraTravelling=!!tween||cityTour.playing&&cityTour.phase!=='panning'&&cityTour.phase!=='closing';detail.style.visibility=v.z>1||cameraTravelling?'hidden':'visible';if(v.z<=1&&!cameraTravelling&&cityTour.phase!=='closing')animateDetailEntrance();}});separateLocationBadges();updateRefuelling(dt);updateTrain(dt);updateStationEscalators(dt);updateStationEntranceSigns(motionNow);updateStationClock();if(now-lastDayNightUpdate>1000){updateDayNight();lastDayNightUpdate=now;}updateStationFlag(motionNow);updateAirportFlag(motionNow);updateAirport(dt);updateRunwayLights(dt);updateCaptureFans(dt);updateHarbour(motionNow);updateHarbourTraffic(dt);updateSea(motionNow);updateFactorySmoke(motionNow);updateWater(dt);updateWaterBubbles(dt);updateCurrent(dt);updateDirections(dt);if(dt>0){cameraMotionVelocity.copy(camera.position).sub(previousCameraPose).divideScalar(dt);cameraTargetVelocity.copy(controls.target).sub(previousCameraTarget).divideScalar(dt);}previousCameraPose.copy(camera.position);previousCameraTarget.copy(controls.target);renderer.render(scene,camera);}startWorldAnimation();if(!globalThis.atlasBoot)cameraPanStart=performance.now();window.atlas={scene,camera,controls,select,reset,setView:setSceneView,cycleView:cycleSceneView,wireframe:wireframeView,cityTour,startCityTour,stopCityTour,zones,panels,rotors,cars,flowRoutes,mergedConduitCount,hydrogenTrucks,stationTrain,trainService,freightTrains,airportPlane,airportPlanes,airportService,lightingState:dayNightState,startup:cityAssembly,northRoadVehicles,getPerformanceInfo:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,staticBatchStats})};
 
 
 
@@ -6217,7 +6433,7 @@ function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sun
 
 
 {
- const {createCityXR}=await import(new URL("./city-xr.js?v=nova197",document.baseURI).href);
+ const {createCityXR}=await import(new URL("./city-xr.js?v=nova199",document.baseURI).href);
  immersiveCity=createCityXR({showEntry:xrRequested,THREE,renderer,scene,zones,cityFromStage,footprint:{...mapEdges,bottom:floor.position.y-floor.geometry.parameters.height/2},overview:openingView,advanceWorld:advanceImmersiveWorld,leaveTour:()=>{stopCityTour();window.atlasNarration?.stop();}});
 }
 
