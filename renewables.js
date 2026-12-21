@@ -1330,7 +1330,7 @@ function stationBallast(){
  map.repeat.set(1,(25-northDistrictEdge)/3.4);map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  return new THREE.MeshStandardMaterial({map,roughness:.97});
 }
-const trackBallast=stationBallast();
+const trackBallast=stationBallast();trackBallast.name='Railway ballast';
 // Shared contact dimensions for both platforms and all rolling stock.
 const trackHalfGauge=1.02,sleeperY=.209,sleeperHeight=.074,railBaseY=sleeperY+sleeperHeight/2,railHeadY=railBaseY+.14,wheelY=.36,wheelR=.28,freightRideY=railHeadY-wheelY+wheelR;
 const stationTrackBeds=[];for(const x of[75.5,81.5]){const bed=box(3.4,.16,25-northDistrictEdge,trackBallast,x,.094,(25+northDistrictEdge)/2,rail);bed.name='Train track ballast bed';stationTrackBeds.push(bed);for(let z=northDistrictEdge+.12;z<24.5;z+=.85)box(2.7,sleeperHeight,.19,'#776e68',x,sleeperY,z,rail);
@@ -2232,12 +2232,38 @@ const wetFish=fishFinish.clone();wetFish.transparent=true;wetFish.opacity=.94;we
 fishingBoats.forEach(fishingRig);
 
 // Ocean models share a shallow-water finish and render through the translucent sea.
-const seaPaint=new Map();
+// Water in this miniature is translucent and has no depth writes. Shade each
+// patch of the swimmer at its own depth, even when just the dorsal fin is dry.
+function swimmerFinish(mat){
+ mat.onBeforeCompile=shader=>{
+  bindCitySpace(shader);
+  shader.vertexShader='varying float diveDepth;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   diveDepth=.08-(cityFromStage*modelMatrix*vec4(transformed,1.)).y;
+   #include <project_vertex>
+  `);
+  shader.fragmentShader='varying float diveDepth;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float wet=smoothstep(-.009,.074,diveDepth);
+   float depth=smoothstep(.01,.78,diveDepth);
+   // Feather the underwater contour and veil fine detail with scattered blue light.
+   float facing=abs(dot(normal,normalize(vViewPosition)));
+   float edge=smoothstep(.03,.37+.37*depth,facing);
+   vec3 haze=mix(vec3(.027,.176,.244),vec3(.015,.104,.172),depth);
+   outgoingLight=mix(outgoingLight,haze,wet*(.15+.48*depth));
+   diffuseColor.a=mix(1.,(.83-.51*depth)*mix(.12,1.,edge),wet);
+   #include <opaque_fragment>
+  `);
+ };
+ mat.customProgramCacheKey=()=> 'nova-swimmer-waterline';
+ return mat;
+}
+const seaPaint=new Map(),swimmerBody=swimmerFinish(wetFish.clone());
 function oceanPiece(parent,geo,colour,x=0,y=0,z=0){
  if(!seaPaint.has(colour))seaPaint.set(colour,new THREE.MeshStandardMaterial({
   color:colour,roughness:.42,metalness:.025,transparent:true,opacity:.91,side:THREE.DoubleSide,forceSinglePass:true
  }));
- const mesh=part(geo,seaPaint.get(colour),x,y,z,parent);
+ const paint=seaPaint.get(colour);
+ if(!paint.userData.swimmer){swimmerFinish(paint);paint.userData.swimmer=true;}
+ const mesh=part(geo,paint,x,y,z,parent);
  mesh.renderOrder=-8;mesh.castShadow=false;
  return mesh;
 }
@@ -2277,7 +2303,7 @@ function dolphinModel(root){
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  g.setIndex(idx);g.computeVertexNormals();
- const body=part(g,wetFish,0,0,0,root);body.renderOrder=-8;body.castShadow=false;
+ const body=part(g,swimmerBody,0,0,0,root);body.renderOrder=-8;body.castShadow=false;
  const flukes=new THREE.Group();root.add(flukes);flukes.position.x=-1.1;
  for(const s of [-1,1]){
   foil(flukes,back,[[0,0,0,.074,.041],[-.043,.01,.135*s,.134,.043],[-.118,.022,.304*s,.099,.032],[-.24,.025,.483*s,.003,.004]]);
@@ -2337,23 +2363,31 @@ function addDolphin(name,size,lane,delay,phase){
   const clock=t-delay;
   const beat=Math.sin(t*(5.47/airTime)+phase);
   const tau=(clock-breachPeriod*Math.round(clock/breachPeriod))/airTime;
-  const peak=1.55-2.52*tau*tau,soft=Math.sqrt(peak*peak+.16);
-  const lift=(peak+soft)*.5,vertical=-2.52*tau*(1+peak/soft)*airTime;
+  // A ballistic leap blends into a shallow recovery and then a full dive.
+  // The slower submerged stroke keeps the entire fin below the water at depth.
+  const angle=clock*(Math.PI*2/breachPeriod);
+  const glide=-.51+.119*Math.cos(angle*2+.18*phase)+.098*Math.cos(angle);
+  const glideSpeed=-(.238*Math.sin(angle*2+.18*phase)+.098*Math.sin(angle))*Math.PI*2/breachPeriod;
+  const arc=1.12-2.36*tau*tau;
+  const gap=arc-glide,transition=Math.sqrt(gap*gap+.072);
+  const airborne=.5*(1+gap/transition);
+  const lift=.5*(arc+glide+transition);
+  const vertical=-4.72*tau*airTime*airborne+size*glideSpeed*(1-airborne);
   // Face the actual path of each swimmer, including the offset on either side of the calf.
   const p=podPosition(dolphin.position,clock,lane);
   podPosition(previous,clock-stride,lane);podPosition(next,clock+stride,lane);
   const vx=(next.x-previous.x)/(2*stride),vz=(next.z-previous.z)/(2*stride);
   const bank=THREE.MathUtils.clamp(((p.x-previous.x)*(next.z-p.z)-(p.z-previous.z)*(next.x-p.x))*7,-.21,.21);
-  const y=.08+size*(-.45+lift+.043*beat);
+  const y=.08+size*(lift+.024*beat);
   const pitch=Math.atan2(vertical,Math.hypot(vx,vz))*.82+.05*beat;
   const reach=Math.asin(THREE.MathUtils.clamp((y+.894)/(1.56*size),0,1));
   p.y=y;
   dolphin.rotation.set(bank+.022*beat,Math.atan2(-vz,vx),THREE.MathUtils.clamp(pitch,-reach,reach),'YXZ');
   stroke(beat);
-  const age=tau-(tau<0?-.73:.65);
+  const age=tau<.53?tau+.78:tau-.53;
   seaSpray.visible=age>=0&&age<.81;
   if(!seaSpray.visible)return;
-  podPosition(seaSpray.position,clock-age*airTime,lane).y=.096;
+  podPosition(seaSpray.position,clock-(age-(tau<.53?.09:.16))*airTime,lane).y=.096;
   foam.opacity=.8*(1-age/.81);
   rings[0].scale.setScalar(.222+age*1.22);rings[1].scale.setScalar(.16+age*.876);
   for(let i=0;i<droplets.count;i++){
@@ -2364,7 +2398,7 @@ function addDolphin(name,size,lane,delay,phase){
   }
   droplets.instanceMatrix.needsUpdate=true;
  }
- pod.push({dolphin,swim});
+ pod.push({dolphin,swim,seaSpray,rings,droplets});
 }
 addDolphin('Lead dolphin',1.09,1.64,0,0);
 addDolphin('Dolphin calf',.63,0,.82,1.8);
@@ -2375,7 +2409,7 @@ function updateShoreLife(t){
 }
 updateShoreLife(0);
 const shoreWaves=[]; // Decorative shoreline strokes removed.
-function updateSea(now){updateFishingBoats(now);updateShoreLife(now*.001);updateHullWater();}
+function updateSea(now){updateFishingBoats(now);updateBirds(now*.001);updateShoreLife(now*.001);updateHullWater();}
 for(const [x,z] of[[73,57],[85,60],[102,56],[-10,59],[27,62]]){const rock=part(new THREE.IcosahedronGeometry(.55,0),'#c6c6b1',x,.1,z);rock.scale.set(1.5,.6,1);}
 // Smooth every active driving circuit once; keep each vehicle at its existing relative position.
 const drivingRouteCache=new Map();function smoothCachedRoute(route){if(route.userData?.stationFlow)return route;if(!drivingRouteCache.has(route))drivingRouteCache.set(route,smoothDrivingRoute(route));return drivingRouteCache.get(route);}
@@ -3316,7 +3350,11 @@ shipLoadingSocket.name='Marine loading swivel coupling';
 harbourPipe([[11,2.7,-2.5],[10.5,2.7,-2.5],[10.5,2.7,-3.47],[8,2.7,-3.47],[8,2.7,-3.06]],'#d3ba5a',.13,ammoniaShip);
 box(.8,.6,.8,'#bdd6e0',11,2.2,-2.5,ammoniaShip);
 // Quay lamps remain; the two mooring ropes have been removed.
-for(const x of[2,13,68,74]){cyl(.065,4.4,'#a0bdcb',x,2.4,74.5,harbour);box(.5,.12,.3,'#f7fcff',x,4.65,74.5,harbour);}
+const quayLamps=[];
+for(const x of[2,13,68,74]){
+ cyl(.065,4.4,'#a0bdcb',x,2.4,74.5,harbour);
+ quayLamps.push(box(.5,.12,.3,'#f7fcff',x,4.65,74.5,harbour));
+}
 // Four support tugs sit in the sea around the carrier, gently moving with it.
 const harbourTugs=[];
 function supportTug(x,z,angle){
@@ -3599,6 +3637,55 @@ const northRoadVehicles=[];
 for(let d=8;d<airportRoadRoute.getLength()-8;d+=12){const t=d/airportRoadRoute.getLength(),p=airportRoadRoute.getPointAt(t),v=airportRoadRoute.getTangentAt(t),side=new THREE.Vector3(-v.z,0,v.x).normalize(),sign=Math.floor(d/12)%2?1:-1;const inset=p.x>-50?2.28:2.05;streetLamp(p.x+side.x*sign*inset,p.z+side.z*sign*inset,p.x>-50?-.012:-.03,-side.x*sign,-side.z*sign,()=>-.03,(px,pz)=>1-THREE.MathUtils.smoothstep(Math.abs((px-p.x)*side.x+(pz-p.z)*side.z),1.35,1.75));}
 for(let d=7;d<airportRoadRoute.getLength()-10;d+=10){const p=airportRoadRoute.getPointAt(d/airportRoadRoute.getLength()),v=airportRoadRoute.getTangentAt(d/airportRoadRoute.getLength()),side=new THREE.Vector3(-v.z,0,v.x).normalize();for(const sign of[-1,1]){const x=p.x+side.x*sign*3.2,z=p.z+side.z*sign*3.2;if(x< -97||x>57.5||northwestPassPeaks.some(peak=>Math.hypot(x-peak.x,z-peak.z)<peak.r*1.12+.8))continue;tree(x,z,.62);}}
 
+// The two quay towers face the service lanes. Their light footprints sit
+// above the asphalt, which is raised above the surrounding concrete apron.
+const dockOptics=[],dockLens=new THREE.MeshStandardMaterial({color:'#f1f6ef',emissive:'#fff3d5',emissiveIntensity:0,toneMapped:false});
+const dockHaze=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{power:{value:0}},
+ vertexShader:`varying float along;varying float angle;
+ void main(){
+  vec4 view=modelViewMatrix*vec4(position,1.);
+  along=uv.y;
+  angle=abs(dot(normalize(normalMatrix*normal),normalize(view.xyz)));
+  gl_Position=projectionMatrix*view;
+ }`,
+ fragmentShader:`varying float along;varying float angle;uniform float power;
+ void main(){
+  float softness=smoothstep(0.,.85,angle);
+  float alpha=(.052+.22*pow(along,6.))*softness*smoothstep(.01,.32,along);
+  gl_FragColor=vec4(1.,.91,.71,power*alpha);
+ }`
+});
+const dockGlowCanvas=document.createElement('canvas');dockGlowCanvas.width=dockGlowCanvas.height=96;
+const dockGlowCtx=dockGlowCanvas.getContext('2d'),dockGradient=dockGlowCtx.createRadialGradient(48,48,0,48,48,48);
+for(const [t,a] of [[0,1],[.18,.63],[.43,.19],[1,0]])dockGradient.addColorStop(t,'rgba(255,242,202,'+a+')');
+dockGlowCtx.fillStyle=dockGradient;dockGlowCtx.fillRect(0,0,96,96);
+const dockHalo=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(dockGlowCanvas),opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,transparent:true});
+function lightDockRoad(x,y,z,tx,tz,small=false){
+ const top=new THREE.Vector3(x,y,z),target=new THREE.Vector3(tx,.25,tz),toward=top.clone().sub(target);
+ const haze=new THREE.Mesh(new THREE.CylinderGeometry(small?.17:.34,small?2.52:3.92,toward.length(),40,1,true),dockHaze);
+ haze.position.lerpVectors(top,target,.5);haze.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),toward.normalize());
+ haze.name='Quay floodlight glow';haze.userData.outlineExcluded=true;haze.renderOrder=2;
+ scene.add(haze);dockOptics.push(haze);
+ for(const sign of small?[0]:[-1,1]){
+  const halo=new THREE.Sprite(dockHalo);halo.position.set(x+sign*.43,y-.03,z);halo.scale.set(1.7,1.7,1);
+  halo.renderOrder=3;scene.add(halo);dockOptics.push(halo);
+ }
+ if(small){
+  lightPoolPlacements.push({x:tx,y:.265,z:tz,size:6.7,strength:1,alpha:.55});
+  return;
+ }
+ const lamp=new THREE.SpotLight('#fff1ce',0,18,.61,.76,2);
+ lamp.position.copy(top);lamp.target.position.copy(target);lamp.userData.site='Quay service lane';lamp.userData.intensityScale=.8;
+ scene.add(lamp,lamp.target);factoryFloodlights.push(lamp);
+ lightPoolPlacements.push({x:tx,y:.263,z:tz,size:9.2,strength:1,alpha:.45});
+}
+for(const [i,fixture] of quayLamps.entries()){
+ fixture.material=dockLens;
+ const x=harbour.position.x+fixture.position.x;
+ lightDockRoad(x,4.59,74.5,[50.65,56.5,111.5,114.85][i],i===0||i===3?71:72.8,true);
+}
 const factoryLightSites=[{name:'Hydrogen plant',x1:33.5,z1:-21.75,x2:54.5,z2:-4.75,tx:44,tz:-13.25},{name:'Power plant',x1:33,z1:8,x2:51,z2:23,tx:42,tz:15.5},{name:'Carbon capture',x1:32.7,z1:28.6,x2:51.3,z2:42.3,tx:42,tz:35.5},{name:'Steel plant',x1:111.5,z1:-44.15,x2:160,z2:-24.5,tx:137,tz:-35},{name:'Steel processing',x1:114,z1:-15.5,x2:160,z2:5.5,tx:137,tz:-5},{name:'Oil refinery',x1:114,z1:14.5,x2:160,z2:35.5,tx:137,tz:25},{name:'Ammonia plant',x1:45.5,z1:53,x2:117.5,z2:74,tx:81.5,tz:62},{name:'Hydro powerhouse',x1:-51,z1:-20,x2:-43,z2:-16,tx:-47,tz:-18}];
 factoryLightSites.push({name:'Hydrogen refuelling',tx:16,tz:34.5});const threeSidedLighting={'Hydrogen plant':[[33.5,-21.75],[54.5,-13.25],[53.2,-4.25]],'Power plant':[[33,8],[51,18.2],[42,23.5]],'Carbon capture':[[32.7,28.6],[51.3,35.2],[48.5,42.6]],'Hydrogen refuelling':[[27.2,34.5],[16,26],[2.5,34.5]]};
 // Use the forecourt's twin-head fixture on the right side of the office entrance.
@@ -3615,7 +3702,12 @@ for(const site of factoryLightSites){
   const [x,z]=positions[i];
   cyl(.085,height,'#8caebf',x,ground+height/2,z);
   box(1.3,.15,.45,'#b5d2df',x,ground+height,z);
-  for(const dx of[-.43,.43])box(.44,.12,.36,floodLampMaterial,x+dx,ground+height-.1,z);
+  const dock=site.name==='Ammonia plant';
+  for(const dx of[-.43,.43])box(.44,.12,.36,dock?dockLens:floodLampMaterial,x+dx,ground+height-.1,z);
+  if(dock){
+   lightDockRoad(x,ground+height-.16,z,i?115.5:51.5,i?66.9:55.5);
+   continue;
+  }
   const vx=site.tx-x,vz=site.tz-z,length=Math.hypot(vx,vz);
   lightPoolPlacements.push({x:x+vx/length*3,y:site.poolY??ground+.024,z:z+vz/length*3,size:site.poolSize??12,strength:threeSides?.43:.65});
   if(threeSides||i===positions.length-1){
@@ -3688,7 +3780,7 @@ for(const pool of lightPoolPlacements){
  for(let row=0;row<=poolSegments;row++)for(let col=0;col<=poolSegments;col++){
   const u=col/poolSegments,v=row/poolSegments,x=pool.x+(u-.5)*pool.size,z=pool.z+(v-.5)*pool.size,
    y=pool.profile?pool.profile(x,z)+.025:pool.y,mask=(pool.mask?pool.mask(x,z):1)*(pool.strength??1);
-  lightPoolVertices.push(x,y,z);lightPoolUvs.push(u,v);lightPoolColors.push(mask,mask,mask,.12);
+  lightPoolVertices.push(x,y,z);lightPoolUvs.push(u,v);lightPoolColors.push(mask,mask,mask,pool.alpha??.12);
   if(row<poolSegments&&col<poolSegments){
    const n=pool.vertexStart+row*(poolSegments+1)+col;
    lightPoolIndices.push(n,n+poolSegments+1,n+1,n+1,n+poolSegments+1,n+poolSegments+2);
@@ -4326,6 +4418,9 @@ streetHeadMetal.envMapIntensity=1.16*chromeLight;
 lampFittings.envMapIntensity=1.07*chromeLight;
 stationOpaqueGlass.emissiveIntensity=1.8*night;airfieldGlow.emissiveIntensity=.3+2*night;clockDialMaterial.emissiveIntensity=0;clockTickMaterial.emissiveIntensity=0;for(const material of Object.values(clockHandMaterials))material.emissiveIntensity=0;platformAccentMaterial.emissiveIntensity=.06+1.1*night;shipWindowMaterial.emissiveIntensity=1.2*night;for(const material of[aircraftWindows,vehicleWindows,steelVehicleWindowMaterial,marineCabWindowMaterial])material.emissiveIntensity=.02+2.2*night;aircraftDoorLightMaterial.emissive.set('#ffe3a6');aircraftDoorLightMaterial.emissiveIntensity=1.35*night;floodLampMaterial.emissiveIntensity=.04+1.1*night;
 const lampLevel=night*(1-sceneSketchMix);
+dockLens.emissiveIntensity=lampLevel*3.2;
+dockHalo.opacity=lampLevel*.9;dockHaze.uniforms.power.value=lampLevel;
+for(const o of dockOptics)o.visible=lampLevel>.01;
 lightPoolMaterial.opacity=streetRays.material.uniforms.strength.value=lampLevel;
 lightPools.visible=streetRays.visible=lampLevel>.01;
 for(const light of factoryFloodlights)light.intensity=220*(light.userData.intensityScale??1)*night;busGlazing.emissiveIntensity=.98*night;tankerLamp.emissiveIntensity=.94*night;trainMaterials.get(tankerLamp.uuid).emissiveIntensity=.94*night;for(const material of engineCabMaterials)material.emissiveIntensity=.035+1.15*night;for(const finish of reflectiveWallMaterials)finish.envMapIntensity=.08+(finish.userData.factoryReflection?.42:.24)*daylight;glass.emissive.set('#72d9ff');glass.emissiveIntensity=.85*night;cyan.emissiveIntensity=.4+1.55*night;
@@ -4985,6 +5080,76 @@ if(meshes.some(mesh=>mesh.geometry.userData.outlineProfile?.length)){
 const batch=new THREE.Mesh(geometry,meshes[0].material);batch.castShadow=meshes[0].castShadow;batch.receiveShadow=meshes[0].receiveShadow;batch.renderOrder=meshes[0].renderOrder;batch.name='Static architecture batch';owner.add(batch);for(const mesh of meshes){mesh.visible=false;mesh.userData.staticBatchSource=true;}for(const g of geometries)g.dispose();staticBatchStats.sourceMeshes+=meshes.length;staticBatchStats.renderBatches++;}staticBatchStats.drawCallsSaved=staticBatchStats.sourceMeshes-staticBatchStats.renderBatches;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;}
 await bootStep(84,'Optimizing the complete city');
 // One mipmapped tile supplies pigment variation at three physical scales.
+// The front lamps and the asphalt share the same moving positions. Project
+// the two beams in city space so they cannot float above a ramp or bridge.
+const drivingLights=[],drivingLevel={value:0};
+const lampTransform=new THREE.Matrix4(),nose=new THREE.Vector3(),axis=new THREE.Vector3();
+function registerHeadlamps(vehicle){
+ const bulbs=[];
+ vehicle.traverse(node=>{
+  if(!node.isMesh)return;
+  const paint=node.material?.color?.getHexString();
+  if(['fff1be','fff2c6','faffdd','fff0be'].includes(paint))bulbs.push(node);
+ });
+ if(bulbs.length!==2)return;
+ const base=bulbs[0].parent;
+ const mount=bulbs[0].position.clone().lerp(bulbs[1].position,.5);
+ const lamps=bulbs[0].material.clone();
+ lamps.emissive.set('#ffefbb');lamps.emissiveIntensity=0;lamps.toneMapped=false;
+ for(const bulb of bulbs)bulb.material=lamps;
+ drivingLights.push({vehicle,base,mount,lamps,beam:new THREE.Vector4(999,999,1,0)});
+}
+for(const v of [...cars,...northRoadVehicles,...harbourVehicles])registerHeadlamps(v.group);
+for(const v of [...officeFleet,...refuellingVisits])registerHeadlamps(v.car);
+for(const v of [airportDropoffCar,...hydrogenTrucks])registerHeadlamps(v);
+const beamPoses={value:drivingLights.map(l=>l.beam)};
+function moveHeadlamps(){
+ const level=streetRays.material.uniforms.strength.value;
+ if(level===0&&drivingLevel.value===0)return;
+ drivingLevel.value=level;
+ for(const {vehicle,base,mount,lamps,beam} of drivingLights){
+  lamps.emissiveIntensity=level*2.9;
+  if(!vehicle.visible||!level){beam.set(999,999,1,0);continue;}
+  base.updateWorldMatrix(true,false);
+  lampTransform.multiplyMatrices(cityFromStage.value,base.matrixWorld);
+  nose.copy(mount).applyMatrix4(lampTransform);
+  axis.set(mount.x,0,mount.z).transformDirection(lampTransform);
+  const scale=Math.hypot(axis.x,axis.z)||1;
+  beam.set(nose.x,nose.z,axis.x/scale,axis.z/scale);
+ }
+}
+function illuminateRoad(shader){
+ bindCitySpace(shader);
+ shader.uniforms.drivingLevel=drivingLevel;
+ shader.uniforms.beamPoses=beamPoses;
+ shader.vertexShader='varying vec2 beamPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   beamPoint=(cityFromStage*modelMatrix*vec4(transformed,1.)).xz;
+ `);
+ shader.fragmentShader=`varying vec2 beamPoint;
+ uniform float drivingLevel;
+ uniform vec4 beamPoses[${drivingLights.length}];
+ `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  if(drivingLevel>.001){
+   float beams=0.;
+   for(int i=0;i<${drivingLights.length};i++){
+    vec4 lightPose=beamPoses[i];
+    vec2 delta=beamPoint-lightPose.xy;
+    if(dot(delta,delta)>25.)continue;
+    float ahead=dot(delta,lightPose.zw);
+    if(ahead<0.||ahead>4.8)continue;
+    float side=abs(dot(delta,vec2(-lightPose.w,lightPose.z)));
+    float width=.085+.159*ahead;
+    float lateral=(side-.223-.029*ahead)/width;
+    float other=(side+.223+.029*ahead)/width;
+    float lowBeam=smoothstep(.06,.82,ahead)*(1.-smoothstep(1.06,4.8,ahead));
+    beams+=lowBeam*(exp(-lateral*lateral)+exp(-other*other));
+   }
+   outgoingLight+=vec3(.52,.447,.292)*min(beams,1.36)*drivingLevel;
+  }
+  #include <opaque_fragment>
+ `);
+}
 function paintMiniatureSurfaces(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,256,256);
@@ -5048,6 +5213,7 @@ function paintMiniatureSurfaces(){
      '#include <begin_vertex>\nvec3 n=abs(normal);paintUV=(n.y>n.x && n.y>n.z ? '+roadUV+' : (n.x>n.z ? position.zy : position.xy))*'+scale.toFixed(2)+';');
     shader.fragmentShader='uniform sampler2D paintTile; varying vec2 paintUV;\n'+shader.fragmentShader.replace('#include <color_fragment>',
      '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + (texture2D(paintTile,paintUV).r-.50)*'+strength.toFixed(2)+';');
+    if(kind==='road')illuminateRoad(shader);
    };
    finish.customProgramCacheKey=()=> 'nova-paint-'+kind;finishes.set(key,finish);
   }
@@ -5114,7 +5280,7 @@ function applyStoneFloors(){
    uv.setXY(i,normal.getY(i)>.9?u/pitch:.09,normal.getY(i)>.9?v/(pitch*2/Math.sqrt(3)):.09);
   }
   uv.needsUpdate=true;const base=mesh.material;
-  if(!finishes.has(base)){const finish=base.clone();finish.name='Courtyard stone paving';finish.color.multiplyScalar(.83);finish.map=map;finish.roughness=.94;finish.metalness=0;finishes.set(base,finish);}
+  if(!finishes.has(base)){const finish=base.clone();finish.name='Courtyard stone paving';finish.onBeforeCompile=illuminateRoad;finish.customProgramCacheKey=()=> 'nova-lit-paving';finish.color.multiplyScalar(.83);finish.map=map;finish.roughness=.94;finish.metalness=0;finishes.set(base,finish);}
   mesh.material=finishes.get(base);
  });
 }
@@ -5579,11 +5745,12 @@ const cityBirds=[];
  const brown=feather('#674133'),soot=feather('#392b32'),bone=feather('#fff4dc');
  const slate=feather('#233d5c'),cobalt=feather('#366183'),rust=feather('#e08b61');
  const form=new THREE.IcosahedronGeometry(1,1);
- function bird(route,phase,trips,size,large=false,offset=0){
+ const seaGrey=feather('#a5b9cc'),wingBlack=feather('#24364c'),seaWhite=feather('#fffdf5');
+ function bird(route,phase,trips,size,large=false,offset=0,flock=null){
   const body=new THREE.Group(),wings=[];
-  body.name=large?'Soaring eagle':'Treetop swallow';
+  body.name=flock?'Fishing boat gull':large?'Soaring eagle':'Treetop swallow';
   body.scale.setScalar(size);scene.add(body);
-  const plumage=large?brown:slate,tip=large?soot:cobalt;
+  const plumage=flock?seaWhite:large?brown:slate,tip=large?soot:cobalt;
   function oval(c,x,y,z,sx,sy,sz){
    const m=part(form,c,x,y,z,body);m.scale.set(sx,sy,sz);
   }
@@ -5594,41 +5761,72 @@ const cityBirds=[];
    return part(face,c,0,0,0,parent);
   }
   oval(plumage,0,.01,0,.118,.112,.365);
-  oval(large?bone:slate,0,.068,.29,.096,.091,.133);
-  if(!large)oval(bone,0,-.047,.06,.102,.081,.251);
-  const bill=part(new THREE.ConeGeometry(.047,.14,6),large?'#efaa39':rust,0,.049,.445,body);
+  oval(flock?seaWhite:large?bone:slate,0,.068,.29,.096,.091,.133);
+  if(!large&&!flock)oval(bone,0,-.047,.06,.102,.081,.251);
+  const bill=part(new THREE.ConeGeometry(.047,.14,6),(large||flock)?'#efaa39':rust,0,.049,.445,body);
   bill.rotation.x=Math.PI*.55;
   for(const side of [-1,1]){
-   if(large)oval('#262433',side*.082,.084,.339,.017,.018,.018);
-   panel(body,large?bone:slate,side,large?[[0,-.18],[.079,-.21],[.151,-.478],[.065,-.505],[0,-.509]]:[[0,-.18],[.056,-.17],[.195,-.58],[0,-.346]]);
+   if(large||flock)oval('#262433',side*.082,.084,.339,.017,.018,.018);
+   panel(body,flock?seaWhite:large?bone:slate,side,(large||flock)?[[0,-.18],[.079,-.21],[.151,-.478],[.065,-.505],[0,-.509]]:[[0,-.18],[.056,-.17],[.195,-.58],[0,-.346]]);
    const arm=new THREE.Group(),hand=new THREE.Group();
    arm.position.set(.072*side,.047,.015);body.add(arm);
    hand.position.set(.463*side,.005,0);arm.add(hand);
-   panel(arm,plumage,side,[[0,.146],[.25,.2],[.465,.162],[.465,-.15],[.20,-.209],[0,-.166]]);
+   if(flock){
+    // The gull's longer swept wing has a pale mantle and dark primary feathers.
+    panel(arm,seaGrey,side,[[0,.14],[.18,.183],[.464,.153],[.464,-.13],[.17,-.173],[0,-.149]]);
+    panel(hand,seaGrey,side,[[0,.153],[.23,.126],[.371,.019],[.285,-.13],[0,-.13]]);
+    panel(hand,wingBlack,side,[[.371,.019],[.57,-.171],[.451,-.12],[.533,-.205],[.402,-.15],[.462,-.207],[.285,-.13]]);
+   }else{
+    panel(arm,plumage,side,[[0,.146],[.25,.2],[.465,.162],[.465,-.15],[.20,-.209],[0,-.166]]);
    panel(hand,tip,side,large?
     [[0,.163],[.23,.13],[.478,.062],[.272,.04],[.513,-.026],[.278,-.041],[.485,-.121],[.254,-.102],[.417,-.19],[.215,-.157],[.307,-.226],[.106,-.2],[0,-.148]]:
     [[0,.162],[.235,.064],[.504,-.22],[.155,-.159],[0,-.15]]);
+   }
    wings.push({arm,hand,side});
   }
-  cityBirds.push({body,wings,route,phase,trips,large,offset});
+  cityBirds.push({body,wings,route,phase,trips,large,offset,flock});
  }
  bird(coast,.04,7,.345);bird(coast,.068,7,.38,false,.62);bird(coast,.015,7,.33,false,-.43);
  bird(works,.22,6,.37);bird(works,.253,6,.34,false,.65);
  bird(skyline,.21,4,1.05,true);bird(estuary,.36,4,.96,true);
+
+ // Separate tracks follow each fishing launch's drift, independent of hull roll and yaw.
+ // Stagger each pair behind its leader so the flock opens out on the longer glides.
+ const runs=[
+  [[-3.85,5.35,.65],[-2,4.96,-1.65],[1.1,5.36,-2.21],[3.72,6.12,-.4],[2.76,6.52,1.74],[.1,6.01,2.3]],
+  [[3.6,5.35,-.2],[2.06,5.04,-2.7],[-1.27,5.68,-2.35],[-3.55,6.1,.16],[-1.87,5.73,2.22],[1.86,5.12,2.17]],
+  [[-3.68,6.12,-1.55],[-.72,5.47,-2.24],[2.83,5.28,-.95],[3.83,5.9,1.37],[1.23,6.49,2.6],[-2.47,6.87,1.41]]
+ ];
+ const formation=[[0,0,0,.612],[1.62,-.94,.38,.55],[3.24,1.01,-.26,.59],[4.88,-1.52,-.21,.56],[6.52,1.68,.36,.53]];
+ fishingBoats.forEach(({group},i)=>{
+  const route=path(runs[i]),length=route.getLength();
+  for(const [k,[lag,side,lift,scale]] of formation.slice(0,[3,4,5][i]).entries()){
+   const phase=(1+[.14,.48,.78][i]-lag/length)%1;
+   bird(route,phase,[13,11,12][i],scale,false,side,{group,lift,beat:k*1.27+i*2.09});
+  }
+ });
+
 }
 function updateBirds(seconds){
  const tau=2*Math.PI,cycle=seconds/128;
- for(const {body,wings,route,phase,trips,large,offset} of cityBirds){
+ for(const {body,wings,route,phase,trips,large,offset,flock} of cityBirds){
   const u=(phase+cycle*trips)%1;
   const heading=route.getTangentAt(u),ahead=route.getTangentAt((u+.018)%1);
   const turn=heading.z*ahead.x-heading.x*ahead.z;
-  const rhythm=tau*(phase*11+cycle*(large?156:393));
+  const rhythm=flock?tau*cycle*264+flock.beat:tau*(phase*11+cycle*(large?156:393));
   const flapping=THREE.MathUtils.smoothstep(Math.sin(tau*(cycle*(large?13:32)+phase*9)),large?.54:-.72,.94);
-  const sweep=(large?.47:.78)*flapping;
+  const sweep=flock?.63*THREE.MathUtils.smoothstep(Math.sin(tau*cycle*24+flock.beat),-.36,.86):(large?.47:.78)*flapping;
   route.getPointAt(u,body.position);
-  body.position.x+=offset*heading.z;
-  body.position.z-=offset*heading.x;
-  body.position.y+=offset*.38+.10*Math.sin(tau*(cycle*31+phase*13))-.056*sweep*Math.sin(rhythm);
+  if(flock){
+   // Scale the loop about the boat so inward offsets never fold over in tight turns.
+   const spread=1+offset*(.105+.012*Math.sin(cycle*tau*17+flock.beat));
+   body.position.x=flock.group.position.x+body.position.x*spread;
+   body.position.z=flock.group.position.z+body.position.z*spread;
+  }else{
+   body.position.x+=offset*heading.z;
+   body.position.z-=offset*heading.x;
+  }
+  body.position.y+=(flock?flock.lift:offset*.38)+.10*Math.sin(tau*(cycle*31+phase*13))-.056*sweep*Math.sin(rhythm);
   body.rotation.set(-Math.asin(heading.y),Math.atan2(heading.x,heading.z),-THREE.MathUtils.clamp(turn*1.23,-.59,.59),'YXZ');
   for(const {arm,hand,side} of wings){
    arm.rotation.z=side*(.142+sweep*Math.sin(rhythm));
@@ -5887,6 +6085,17 @@ function applyOpeningFocus(){
    camera.position.set(12,15.7,13).multiplyScalar(Math.max(1,.97/camera.aspect)).add(controls.target);
    break;
   }
+  case 'quay-lights': {
+   controls.target.set(112.7,2.54,71.4);
+   camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(8,11.6,17.2),Math.max(1,1.6/camera.aspect));
+   break;
+  }
+  case 'gulls': {
+   const wide=camera.aspect>1.1;
+   controls.target.set(wide?-22.45:-18,3.55,71);
+   camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(2,17.25,31),Math.max(1,1.73/camera.aspect));
+   break;
+  }
   case 'fishing': {
    controls.target.set(camera.aspect>1.1?-22.45:-18,.28,70.6);
    camera.position.copy(controls.target).add(new THREE.Vector3(0,28.5,25.5));
@@ -5997,8 +6206,8 @@ function updateClouds(seconds){
 let immersiveCity=null;
 function advanceImmersiveWorld(now,dt){
  hydrogenTravel.value+=dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);
- updateClouds(now*.001);updateBirds(now*.001);for(const rotor of rotors)if(rotor.userData.active)rotor.rotation.z-=dt*rotor.userData.rotationSpeed;
- updateTraffic(dt);updateNorthernTraffic(dt);updateRefuelling(dt);updateHarbourTraffic(dt);
+ updateClouds(now*.001);for(const rotor of rotors)if(rotor.userData.active)rotor.rotation.z-=dt*rotor.userData.rotationSpeed;
+ updateTraffic(dt);updateNorthernTraffic(dt);updateRefuelling(dt);updateHarbourTraffic(dt);moveHeadlamps();
  updateTrain(dt);updateAirport(dt);updateHarbour(now);updateSea(now);updateFactorySmoke(now);updateWater(dt);updateStationEntranceSigns(now);
  updateStationEscalators(dt);updateStationFlag(now);updateAirportFlag(now);updateStationClock();
  updateWaterBubbles(dt);updateCurrent(dt);updateCaptureFans(dt);updateRunwayLights(dt);
@@ -6008,7 +6217,7 @@ async function finishBoot(){
  if(!globalThis.atlasBoot){document.querySelector('#loading').hidden=true;return;}
  await bootStep(86,'Preparing the city view');
 await setSceneView(new URLSearchParams(location.search).get('view') || 'day');
- const now=performance.now();updateTraffic(0);updateNorthernTraffic(0);updateRefuelling(0);updateTrain(0);updateAirport(0);updateHarbour(now);updateHarbourTraffic(0);updateSea(now);updateFactorySmoke(now);updateWater(0);updateWaterBubbles(0);updateCurrent(0);
+ const now=performance.now();updateTraffic(0);updateNorthernTraffic(0);updateRefuelling(0);updateTrain(0);updateAirport(0);updateHarbour(now);updateHarbourTraffic(0);moveHeadlamps();updateSea(now);updateFactorySmoke(now);updateWater(0);updateWaterBubbles(0);updateCurrent(0);
  await bootStep(88,'Preparing lighting and materials');
  if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
 
@@ -6197,7 +6406,7 @@ beachFinish.userData.inkStyle='flat';
 wireframeView?.bindSurfaces();
 
 await finishBoot();
-function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sunlitWater.value=dayNightState.daylight;const dt=last===null?0:Math.max(0,Math.min((now-last)/1000,.05));last=now;if(immersiveCity?.render(now,dt,frame))return;hydrogenTravel.value += dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);const motionNow=now;updateClouds(now*.001);updateBirds(now*.001);if(tween){tween.elapsed+=dt;const t=Math.min(tween.elapsed/tween.duration,1);applyCameraFlight(tween,t);if(t===1){tween=null;cameraPanStart=now;}}updateTraffic(dt);updateNorthernTraffic(dt);rotors.forEach(r=>{if(r.userData.active)r.rotation.z-=dt*r.userData.rotationSpeed;});updateCityTour(dt);updateKeyboardNavigation(dt);if(followPreview)trackPreview(motionNow*.001);if(!tween&&cameraPanStart!==null&&now>=cameraPanStart){controls.autoRotate=true;controls.autoRotateSpeed=.15*THREE.MathUtils.smoothstep(now-cameraPanStart,0,1800);if(now-cameraPanStart>=1800)cameraPanStart=null;}if(pendingDetailNavigation&&pendingDetailPan){pendingDetailPan.elapsed+=dt;panCityTourCheckpoint(pendingDetailPan.elapsed);}else if(pendingDetailNavigation&&pendingDetailPose){camera.position.copy(pendingDetailPose.position);controls.target.copy(pendingDetailPose.target);}if(tween||cityTour.playing||pendingDetailPan||pendingDetailPose){clearCameraInertia();camera.lookAt(controls.target);}else{const autoRotate=controls.autoRotate;controls.autoRotate=false;controls.update(dt);controls.autoRotate=autoRotate;updateIdleCameraPan(dt);}camera.updateMatrixWorld(true);updateZoneFocus();zones.forEach((z,i)=>{v.set(z.x,z.y,z.z).project(camera);if(activeLocationBadge?.node!==z.el){placeScreenLabel(z.el,(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0),false,dt);z.el.style.display=v.z>1?'none':'';}if(selected===i){const detail=document.querySelector('#detail'),cardHeight=detail.offsetHeight||220,cardInset=(detail.offsetWidth||280)/2+16;placeScreenLabel(detail,Math.max(cardInset,Math.min(innerWidth-cardInset,(v.x*.5+.5)*innerWidth)),Math.max(cardHeight+16,Math.min(innerHeight-16,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0))));const cameraTravelling=!!tween||cityTour.playing&&cityTour.phase!=='panning'&&cityTour.phase!=='closing';detail.style.visibility=v.z>1||cameraTravelling?'hidden':'visible';if(v.z<=1&&!cameraTravelling&&cityTour.phase!=='closing')animateDetailEntrance();}});separateLocationBadges();updateRefuelling(dt);updateTrain(dt);updateStationEscalators(dt);updateStationEntranceSigns(motionNow);updateStationClock();if(now-lastDayNightUpdate>1000){updateDayNight();lastDayNightUpdate=now;}updateStationFlag(motionNow);updateAirportFlag(motionNow);updateAirport(dt);updateRunwayLights(dt);updateCaptureFans(dt);updateHarbour(motionNow);updateHarbourTraffic(dt);updateSea(motionNow);updateFactorySmoke(motionNow);updateWater(dt);updateWaterBubbles(dt);updateCurrent(dt);updateDirections(dt);if(dt>0){cameraMotionVelocity.copy(camera.position).sub(previousCameraPose).divideScalar(dt);cameraTargetVelocity.copy(controls.target).sub(previousCameraTarget).divideScalar(dt);}previousCameraPose.copy(camera.position);previousCameraTarget.copy(controls.target);renderer.render(scene,camera);}startWorldAnimation();if(!globalThis.atlasBoot)cameraPanStart=performance.now();window.atlas={scene,camera,controls,select,reset,setView:setSceneView,cycleView:cycleSceneView,wireframe:wireframeView,cityTour,startCityTour,stopCityTour,zones,panels,rotors,cars,flowRoutes,mergedConduitCount,hydrogenTrucks,stationTrain,trainService,freightTrains,airportPlane,airportPlanes,airportService,lightingState:dayNightState,startup:cityAssembly,northRoadVehicles,getPerformanceInfo:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,staticBatchStats})};
+function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sunlitWater.value=dayNightState.daylight;const dt=last===null?0:Math.max(0,Math.min((now-last)/1000,.05));last=now;if(immersiveCity?.render(now,dt,frame))return;hydrogenTravel.value += dt*hydrogenSpeed;updateHydrogenBubbles(hydrogenTravel.value);const motionNow=now;updateClouds(now*.001);if(tween){tween.elapsed+=dt;const t=Math.min(tween.elapsed/tween.duration,1);applyCameraFlight(tween,t);if(t===1){tween=null;cameraPanStart=now;}}updateTraffic(dt);updateNorthernTraffic(dt);rotors.forEach(r=>{if(r.userData.active)r.rotation.z-=dt*r.userData.rotationSpeed;});updateCityTour(dt);updateKeyboardNavigation(dt);if(followPreview)trackPreview(motionNow*.001);if(!tween&&cameraPanStart!==null&&now>=cameraPanStart){controls.autoRotate=true;controls.autoRotateSpeed=.15*THREE.MathUtils.smoothstep(now-cameraPanStart,0,1800);if(now-cameraPanStart>=1800)cameraPanStart=null;}if(pendingDetailNavigation&&pendingDetailPan){pendingDetailPan.elapsed+=dt;panCityTourCheckpoint(pendingDetailPan.elapsed);}else if(pendingDetailNavigation&&pendingDetailPose){camera.position.copy(pendingDetailPose.position);controls.target.copy(pendingDetailPose.target);}if(tween||cityTour.playing||pendingDetailPan||pendingDetailPose){clearCameraInertia();camera.lookAt(controls.target);}else{const autoRotate=controls.autoRotate;controls.autoRotate=false;controls.update(dt);controls.autoRotate=autoRotate;updateIdleCameraPan(dt);}camera.updateMatrixWorld(true);updateZoneFocus();zones.forEach((z,i)=>{v.set(z.x,z.y,z.z).project(camera);if(activeLocationBadge?.node!==z.el){placeScreenLabel(z.el,(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0),false,dt);z.el.style.display=v.z>1?'none':'';}if(selected===i){const detail=document.querySelector('#detail'),cardHeight=detail.offsetHeight||220,cardInset=(detail.offsetWidth||280)/2+16;placeScreenLabel(detail,Math.max(cardInset,Math.min(innerWidth-cardInset,(v.x*.5+.5)*innerWidth)),Math.max(cardHeight+16,Math.min(innerHeight-16,(-v.y*.5+.5)*innerHeight+(z.labelOffsetY??0))));const cameraTravelling=!!tween||cityTour.playing&&cityTour.phase!=='panning'&&cityTour.phase!=='closing';detail.style.visibility=v.z>1||cameraTravelling?'hidden':'visible';if(v.z<=1&&!cameraTravelling&&cityTour.phase!=='closing')animateDetailEntrance();}});separateLocationBadges();updateRefuelling(dt);updateTrain(dt);updateStationEscalators(dt);updateStationEntranceSigns(motionNow);updateStationClock();if(now-lastDayNightUpdate>1000){updateDayNight();lastDayNightUpdate=now;}updateStationFlag(motionNow);updateAirportFlag(motionNow);updateAirport(dt);updateRunwayLights(dt);updateCaptureFans(dt);updateHarbour(motionNow);updateHarbourTraffic(dt);moveHeadlamps();updateSea(motionNow);updateFactorySmoke(motionNow);updateWater(dt);updateWaterBubbles(dt);updateCurrent(dt);updateDirections(dt);if(dt>0){cameraMotionVelocity.copy(camera.position).sub(previousCameraPose).divideScalar(dt);cameraTargetVelocity.copy(controls.target).sub(previousCameraTarget).divideScalar(dt);}previousCameraPose.copy(camera.position);previousCameraTarget.copy(controls.target);renderer.render(scene,camera);}startWorldAnimation();if(!globalThis.atlasBoot)cameraPanStart=performance.now();window.atlas={scene,camera,controls,select,reset,setView:setSceneView,cycleView:cycleSceneView,wireframe:wireframeView,cityTour,startCityTour,stopCityTour,zones,panels,rotors,cars,flowRoutes,mergedConduitCount,hydrogenTrucks,stationTrain,trainService,freightTrains,airportPlane,airportPlanes,airportService,lightingState:dayNightState,startup:cityAssembly,northRoadVehicles,getPerformanceInfo:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,staticBatchStats})};
 
 
 
@@ -6433,7 +6642,7 @@ function animate(now,frame){updateOfficeBeacons(now);tideTime.value=now*.001;sun
 
 
 {
- const {createCityXR}=await import(new URL("./city-xr.js?v=nova199",document.baseURI).href);
+ const {createCityXR}=await import(new URL("./city-xr.js?v=nova200",document.baseURI).href);
  immersiveCity=createCityXR({showEntry:xrRequested,THREE,renderer,scene,zones,cityFromStage,footprint:{...mapEdges,bottom:floor.position.y-floor.geometry.parameters.height/2},overview:openingView,advanceWorld:advanceImmersiveWorld,leaveTour:()=>{stopCityTour();window.atlasNarration?.stop();}});
 }
 

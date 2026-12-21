@@ -17,32 +17,70 @@
     button{font:inherit;cursor:pointer}
     a{color:#126885}
     .launch{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;border-radius:1rem;padding:1rem;background:linear-gradient(140deg,#ffffffcf,#c5e3efb8);border:1px solid #ffffffdc;text-decoration:none;font-weight:700;margin:0 auto}
+    .model-load{width:min(100%,270px);margin:0 auto 1.35rem}
+    .load-label{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;font-size:.85rem;font-weight:650}
+    #progress{margin:0;text-align:left}
+    #percent{color:#423c86;font-variant-numeric:tabular-nums}
+    #model-bar{margin-top:.6rem;height:9px;overflow:hidden;background:#cbdbe7;border-radius:9px;box-shadow:inset 0 1px 2px #263a6024}
+    #model-fill{height:100%;border-radius:inherit;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#6357ff,#478eea 48%,#21bbaa)}
   </style>
 <link rel="stylesheet" href="./nova.css"></head>
 <body><main><section class="ar-tour-glass" aria-labelledby="ar-title">
   <img class="ar-tour-icon" src="./assets/icon-ar.svg" alt="">
   <h1 id="ar-title">Explore the Hydrogen City in Augmented Reality</h1>
   <p>Place the city on a flat surface and watch its trains, planes and boats in motion.</p>
-  <p id="progress" role="status">Loading the AR model…</p>
+  <div class="model-load">
+    <div class="load-label"><span id="progress" role="status">Loading AR model…</span><span id="percent" aria-hidden="true">0%</span></div>
+    <div id="model-bar" role="progressbar" aria-label="AR model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="model-fill"></div></div>
+  </div>
   <button type="button" class="launch" id="retry" hidden>Retry download</button>
   <a class="launch" id="launch" rel="ar" hidden><img src="./assets/icon-ar.svg" width="28" height="28" alt="">Start AR</a>
   <script>
     const progress=document.getElementById('progress'),launch=document.getElementById('launch'),retry=document.getElementById('retry');
-    const digest='77767498b690d207ad3520e98db8715ff76dddcbcdf879a85240c5039222e57e';
+    const digest='ee6207ce1645cd7aeae9b2e25a468d584c3fbdd5082f72e3e47b56caf80bc43e';
+    const bar=document.getElementById('model-bar'),fill=document.getElementById('model-fill'),percent=document.getElementById('percent');
+    const modelBytes=89662033;
+    function showProgress(loaded){
+      const fraction=Math.min(1,loaded/modelBytes),value=Math.floor(100*fraction);
+      bar.setAttribute('aria-valuenow',String(value));
+      fill.style.transform='scaleX('+fraction+')';
+      percent.textContent=value+'%';
+    }
     async function prepare(){
-      retry.hidden=true;
-      progress.textContent='Loading the AR model…';
+      retry.hidden=launch.hidden=true;
+      bar.hidden=percent.hidden=false;
+      progress.textContent='Loading AR model…';
+      showProgress(0);
       try{
         const response=await fetch('./assets/hydrogen-city.usdz?v='+digest.slice(0,12),{cache:'no-cache'});
         if(!response.ok)throw Error();
-        const bytes=await response.arrayBuffer();
+        // Use the known download size even when the host omits Content-Length.
+        let bytes;
+        if(response.body?.getReader){
+          const reader=response.body.getReader();
+          bytes=new Uint8Array(modelBytes);
+          let loaded=0;
+          while(true){
+            const {done,value}=await reader.read();
+            if(done)break;
+            bytes.set(value,loaded);
+            loaded+=value.byteLength;
+            showProgress(loaded);
+          }
+          if(loaded!==modelBytes)throw Error();
+        }else{
+          bytes=new Uint8Array(await response.arrayBuffer());
+          if(bytes.byteLength!==modelBytes)throw Error();
+          showProgress(bytes.byteLength);
+        }
+        progress.textContent='Checking AR model…';
         const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
         if(Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')!==digest)throw Error();
-        
         launch.href=response.url;
+        progress.textContent='Ready to open';
         launch.hidden=false;
-        progress.hidden=true;
       }catch{
+        bar.hidden=percent.hidden=true;
         progress.textContent='The city could not finish loading. Try the download again.';
         retry.hidden=false;
       }

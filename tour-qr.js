@@ -48,11 +48,22 @@ export function drawTourQR(canvas,url,mode,u=16){
      ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke(new Path2D(path));
    }
    if(!panorama){
-     // Reserve a narrow white margin around the sidebar pictogram.
-     const view=icon.viewBox.baseVal,scale=9.45/Math.max(view.width,view.height);
-     ctx.scale(scale,scale);
-     ctx.translate(-view.x-view.width/2,-view.y-view.height/2);
-     for(const path of paths)stroke(path.getAttribute('d'),badgeInk,1.68);
+     // Keep the lettering inside the original safe area of the center mark.
+     ctx.scale(9.5/24,9.5/24);ctx.translate(-12,-12);
+     if(mode==='vr'){
+       ctx.save();ctx.scale(1,.82);
+       for(const path of Array.from(paths).slice(0,2))stroke(path.getAttribute('d'),badgeInk,1.62);
+       ctx.restore();
+       stroke('M4 12.6H20Q22 12.6 22 14.6V20.4Q22 22.4 20 22.4H14L12 21.1L10 22.4H4Q2 22.4 2 20.4V14.6Q2 12.6 4 12.6Z',badgeInk,1.65);
+       stroke('M6.1 15.1L8.55 19.7L10.85 15.1',badgeInk,1.47);
+     }else{
+       // A phone with a cube above the AR label.
+       stroke('M6.2 10.4V3.2Q6.2 1.2 8.2 1.2H20.4Q22.4 1.2 22.4 3.2V20.8Q22.4 22.8 20.4 22.8H8.2Q6.2 22.8 6.2 20.8V13.4 M10.3 1.4L11.2 2.9H17.4L18.3 1.4',badgeInk,1.52);
+       stroke('M10.7 6.8L14.3 4.85L17.9 6.8V10.6L14.3 12.6L10.7 10.6Z M10.7 6.8L14.3 8.7L17.9 6.8M14.3 8.7V12.6 M10.6 9.4H3.4L1.15 14.3H6.15M2.4 14.3V20.8',badgeInk,1.33);
+       ctx.translate(2.35,.3);
+       stroke('M6.05 19.7L8.45 14.95L10.8 19.7M6.95 18.2H9.85',badgeInk,1.4);
+     }
+     stroke('M13 19.7V15H15.7C18.25 15 18.25 17.65 15.7 17.65H13.1M15.35 17.7L17.7 19.7',badgeInk,1.42);
      return;
    }
    // Keep the picture, panorama outline and degree mark on the video code.

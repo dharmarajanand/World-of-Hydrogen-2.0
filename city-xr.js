@@ -1,4 +1,4 @@
-import {drawTourQR} from './tour-qr.js?v=nova197';
+import {drawTourQR} from './tour-qr.js?v=nova200';
 import {detailMotionDuration,detailSurfaceFrames} from './detail-motion.js';
 import {createGazeTour,drawGazeBadge,drawNovaOrb} from './gaze-tour.js?v=nova162';
 export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFromStage,footprint,overview,advanceWorld,leaveTour}) {
@@ -24,7 +24,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     vrButton.disabled=pending||!!session;
   }
   const glassStyle=document.createElement('link');
-  glassStyle.rel='stylesheet';glassStyle.href=new URL('./ar-glass.css?v=nova191',import.meta.url).href;
+  glassStyle.rel='stylesheet';glassStyle.href=new URL('./ar-glass.css?v=nova200',import.meta.url).href;
   document.head.append(glassStyle);
   const arHeading='Explore the Hydrogen City in Augmented Reality';
   function tourIcon(mode){
@@ -83,15 +83,17 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
     dialog.querySelector("h2").before(tourIcon(mode));
     const code=dialog.querySelector('.tour-code'),copy=dialog.querySelector('.tour-copy'),manual=dialog.querySelector('input');
     const tip=copy.querySelector('span'),hint=dialog.querySelector('p'),action=dialog.querySelector('.tour-primary');
-    let feedback,shareUrl='';
+    let feedback,originalHint,shareUrl='';
     function reset(){
-      clearTimeout(feedback);delete copy.dataset.done;tip.textContent='Copy link';manual.hidden=true;
+      clearTimeout(feedback);if(copy.dataset.done)hint.textContent=originalHint;delete copy.dataset.done;tip.textContent='Copy link';manual.hidden=true;
     }
     function setLink(url){
       reset();
       code.hidden=copy.hidden=!url;
       shareUrl=url?new URL(url,document.baseURI).href:'';
       if(!shareUrl)return;
+      if(mode==='ar')hint.textContent='Scan the QR code to view on your phone.';
+      if(mode==='vr')hint.textContent='Scan the QR code to view in your headset.';
       drawTourQR(code.querySelector('canvas'),shareUrl,mode==='video'?'360':mode);
     }
     copy.onclick=async()=>{
@@ -99,7 +101,7 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
       try{
         await navigator.clipboard.writeText(current);
         if(!dialog.open||shareUrl!==current)return;
-        reset();tip.textContent='Link copied';copy.dataset.done='true';
+        reset();originalHint=hint.textContent;hint.textContent='Link copied';copy.dataset.done='true';
         feedback=setTimeout(reset,1900);
       }catch{
         if(!dialog.open||shareUrl!==current)return;
@@ -656,7 +658,6 @@ export function createCityXR({showEntry=false,THREE,renderer,scene,zones,cityFro
       const review=new URL(location.href).searchParams.get('review');
       if(review)url.searchParams.set('review',review);
       vrPanel.setLink(url.href);
-      hint.textContent='';
       if(share)renew=setTimeout(issueCode,share.lifetime-60000);
     }catch{
       if(id!==handoffId)return;

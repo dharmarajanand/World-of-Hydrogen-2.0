@@ -84,7 +84,7 @@ dialog.ar-tour-glass::backdrop{background:rgba(19,34,56,.22)}
   color:#24324b;letter-spacing:-.03em;margin:0;text-wrap:balance
 }
 .tour-share form{margin:0;--share-width:min(246px,100%,max(194px,42dvh))}
-.tour-share h2{padding-inline:6px}
+.tour-share h2{padding-inline:6px;font-size:clamp(16px,5.05vw,20px)}
 .tour-share .ar-tour-icon{color:#344258;margin-bottom:10px}
 .tour-share p[role=status]:empty{display:none}
 .tour-share .tour-code{
@@ -92,7 +92,7 @@ dialog.ar-tour-glass::backdrop{background:rgba(19,34,56,.22)}
   background:white;border-radius:14px;box-shadow:0 2px 12px #15224c0c
 }
 .tour-share .tour-code canvas{display:block;width:100%;height:auto;border-radius:inherit}
-.tour-share p[role=status]{font:500 13px/1.45 Manrope,sans-serif;color:#344258;text-wrap:balance;margin:12px auto 18px}
+.tour-share p[role=status]{display:grid;place-items:center;width:min(100%,196px);min-height:2.9em;font:500 13px/1.45 Manrope,sans-serif;color:#344258;text-wrap:balance;margin:12px auto 18px}
 .tour-share button.tour-close{
   display:grid;place-items:center;position:absolute;right:8px;top:8px;width:42px;height:42px;
   border:none;border-radius:10px;background:none;box-shadow:none;color:#535b65;margin:0;padding:0
@@ -125,7 +125,8 @@ dialog.ar-tour-glass::backdrop{background:rgba(19,34,56,.22)}
   background:#18243a;color:white;padding:6px 10px;font:600 12px/1.4 Manrope,sans-serif;
   border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s
 }
-.tour-share .tour-copy:is(:focus-visible,[data-done]) .copy-tip{opacity:1}
+.tour-share .tour-copy:focus-visible .copy-tip{opacity:1}
+.tour-share .tour-copy[data-done] .copy-tip{display:none}
 @media(hover:hover){.tour-share .tour-copy:hover .copy-tip{opacity:1}}
 .tour-share .manual-link{box-sizing:border-box;width:100%;margin-top:10px;padding:8px;border:1px solid #a2c3cf;border-radius:8px}
 @media(max-width:390px),(max-height:550px){
